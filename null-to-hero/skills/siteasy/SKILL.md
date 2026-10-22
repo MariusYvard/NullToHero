@@ -116,7 +116,8 @@ Dark vs. light is never a default. Write one sentence of physical scene: who use
 
 - Vary spacing for rhythm. Same padding everywhere is monotony.
 - Cards are the lazy answer. Use them only when they're truly the best affordance. Nested cards are always wrong.
-- Run a Gestalt audit on every composition (proximity, similarity, closure, continuity, figure-ground, common fate, symmetry). See [references/gestalt.md](references/gestalt.md).
+- Run a Gestalt audit on every composition (proximity, similarity, closure, continuity, figure-ground, common fate, symmetry, uniform connectedness, common region). See [references/gestalt.md](references/gestalt.md).
+- Use the [UX principles correspondence](references/ux-principles.md) for design and review: check applicable principles with observable evidence and avoid duplicate penalties. Assess cognitive load in context, never by a universal visible-option quota; apply Postel to harmless input variations while preserving explicit validation boundaries.
 
 ### Motion
 

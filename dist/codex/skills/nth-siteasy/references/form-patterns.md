@@ -1,7 +1,7 @@
 ---
 name: form-patterns
 description: "Forms are the highest-friction surface of most products. Every additional field, every ambiguous label, every late-fire validation message increases drop-off. This reference."
-version: 1.11.0
+version: 1.11.1
 ---
 
 # Form Patterns
@@ -73,6 +73,23 @@ For sign-up vs login distinction:
 - Login password input: `autocomplete="current-password"`
 
 Wrong values prevent password managers from working and cause accessibility regressions.
+
+## Postel: tolerant input, explicit boundaries
+
+Postel's robustness principle originated in network protocols; its UX application is to accept harmless input variations and produce predictable, precise results. It does not mean completing every task in one click or accepting every invalid value.
+
+| Input situation | Expected behavior | Observable audit check |
+|---|---|---|
+| A phone number includes spaces or hyphens | Accept supported equivalent formats; normalize only when the country context makes meaning unambiguous | Paste spaced and unspaced versions of the same supported number; confirm the same stored meaning and clear display |
+| A non-secret field has accidental outer whitespace | Trim when whitespace is insignificant under its data contract | Paste a valid value with surrounding spaces and verify the accepted value |
+| A date such as `03/04/2026` has no locale context | Request an explicit format or confirmation; preserve the entered value | Confirm that the system does not silently choose a month/day order |
+| A value is invalid or unsupported | Explain the field-specific constraint and correction; retain all other work | Submit, correct, and retry without re-entering unrelated fields |
+
+Do not silently rewrite passwords, meaningful identifiers, names, monetary values, or other data whose meaning could change. Names may legitimately contain accents, spaces, and punctuation. Define the accepted formats for the product, validate on the server as well, and never use tolerance to bypass authorization or validation. Formatting help and masks must allow paste and supported international formats rather than force one country's pattern on everyone.
+
+Audit with equivalent valid variations, an ambiguous value, and an invalid value. Record the input, expected interpretation, actual result, and recovery path. A screenshot alone cannot prove acceptance or normalization: without an entry run or implementation evidence, mark that behavior not assessed.
+
+Sources: [RFC 1122, section 1.2.2](https://www.rfc-editor.org/rfc/rfc1122#section-1.2.2), [Postel's UX application](https://lawsofux.com/postels-law/). Ownership and overlapping checks: [UX principles correspondence](ux-principles.md).
 
 ## Validation
 

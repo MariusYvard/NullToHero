@@ -7,6 +7,12 @@ Format: [Keep a Changelog](https://keepachangelog.com); versioning follows [Sema
 
 ## [Unreleased]
 
+### Changed
+
+- Added an actionable ten-principle UX correspondence with evidence requirements, audit ownership, and deduplication guidance, linked from Siteasy and critique.
+- Expanded Postel input tolerance, ambiguity handling, and recovery checks; clarified uniform connectedness and common-region checks, including responsive and textual equivalents.
+- Replaced fixed cognitive-load option quotas and failure-count severity with contextual task, audience, recognition, and memory-demand assessment in references and the UX audit agent.
+
 ---
 
 ## [4.1.0] - 2026-09-23

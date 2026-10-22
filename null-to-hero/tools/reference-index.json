@@ -1292,6 +1292,27 @@
   },
   {
     "skill": "siteasy",
+    "path": "skills/siteasy/references/ux-principles.md",
+    "title": "UX Principles Correspondence: Fitts, Hick, Jakob, Gestalt, Miller, Postel, Pragnanz, Connectedness, Common Region, Peak-End",
+    "keywords": [
+      "principles",
+      "correspondence",
+      "fitts",
+      "hick",
+      "jakob",
+      "gestalt",
+      "miller",
+      "postel",
+      "pragnanz",
+      "connectedness",
+      "common",
+      "region",
+      "peak",
+      "end"
+    ]
+  },
+  {
+    "skill": "siteasy",
     "path": "skills/siteasy/references/ux-research.md",
     "title": "UX Research Methodology",
     "keywords": [

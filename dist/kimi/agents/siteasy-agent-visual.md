@@ -43,6 +43,8 @@ may be unavailable in this harness, and re-fetching wastes the shared pass.
 `url` or `path` names the target. If a file is absent, note it once and score from
 what is present; never block on a missing FetchURL.
 
+Read `ux-principles.md` and `gestalt.md` from the active Siteasy skill's `references/` directory. Inspect connectors when relationships need them; their absence alone is not a defect. Count overlapping perceptual findings once.
+
 ## Checklist
 ### Typographic system
 - [ ] Type scale is consistent and has a clear ratio
@@ -64,6 +66,9 @@ what is present; never block on a missing FetchURL.
 
 ### Gestalt and hierarchy
 - [ ] Related items grouped by proximity and similarity
+- [ ] Uniform connectedness: lines and connectors express real relationships, with unambiguous endpoints and direction where relevant
+- [ ] Common region: shared boundaries or backgrounds group related content without implying false membership
+- [ ] Connector meaning and group membership survive responsive reflow and have a textual or semantic equivalent
 - [ ] Focal order guides the eye to the primary action
 - [ ] Contrast and weight reinforce importance
 

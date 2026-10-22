@@ -14,7 +14,7 @@
 [![validate](https://github.com/MariusYvard/NullToHero/actions/workflows/validate.yml/badge.svg)](https://github.com/MariusYvard/NullToHero/actions/workflows/validate.yml)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Kimi%20%C2%B7%20Hermes-7c3aed)](https://agentskills.io/specification)
 
-**v4.1.0** · 4 skills · 68 commands · 137 reference docs · 15 audit sub-agents
+**v4.1.0** · 4 skills · 68 commands · 138 reference docs · 15 audit sub-agents
 
 </div>
 
@@ -630,7 +630,7 @@ The `null-to-hero/assets/` folder ships an original, license-clean starter libra
 
 ## What is inside
 
-NullToHero ships **137 reference docs** that Claude loads only when it needs them, so a large project does not eat your context budget.
+NullToHero ships **138 reference docs** that Claude loads only when it needs them, so a large project does not eat your context budget.
 
 <details>
 <summary>See the full knowledge base</summary>

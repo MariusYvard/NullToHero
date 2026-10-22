@@ -34,6 +34,8 @@ may be unavailable in this harness, and re-fetching wastes the shared pass.
 `url` or `path` names the target. If a file is absent, note it once and score from
 what is present; never block on a missing fetch.
 
+Read `ux-principles.md` and `cognitive-load.md` from the active Siteasy skill's `references/` directory. Score only owned findings, once each. Missing interaction or user evidence means not assessed for that behavior, not a fabricated PASS or FAIL; state the limit in the relevant detail cell. Severity follows task impact, never a universal option quota.
+
 ## Checklist
 ### Information architecture
 - [ ] Navigation labels match the user's mental model
@@ -52,7 +54,8 @@ what is present; never block on a missing fetch.
 - [ ] Progress is communicated in multi-step flows
 
 ### Cognitive load
-- [ ] Choices per screen kept within working-memory limits
+- [ ] Choices are distinguishable and organized for the task and audience; visible option count alone never causes WARN or FAIL
+- [ ] Information needed for a decision stays available rather than requiring cross-screen recall
 - [ ] Progressive disclosure used for advanced or rare options
 - [ ] Defaults are sensible and reduce decisions
 
@@ -60,6 +63,7 @@ what is present; never block on a missing fetch.
 - [ ] Empty, loading, error, and success states are designed
 - [ ] Zero-data and first-run or onboarding states are handled
 - [ ] Partial and offline states degrade gracefully
+- [ ] Postel: harmless input variations are accepted where meaning is unambiguous; ambiguous values receive clarification and errors preserve user input
 
 ### Consistency and priority
 - [ ] Above-the-fold content reflects the page's primary intent

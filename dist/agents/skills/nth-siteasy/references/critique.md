@@ -1,7 +1,7 @@
 ---
 name: critique
 description: "Launch two independent assessments. Neither may see the other's output - this isolation is what makes the combined score honest. Running both in one head silently anchors them to each other."
-version: 1.6.0
+version: 1.6.1
 ---
 
 > **Additional context needed**: what the interface is trying to accomplish.
@@ -29,8 +29,9 @@ Think like a design director. Evaluate:
 **Holistic Design Review**: visual hierarchy (eye flow, primary action clarity), information architecture (structure, grouping, cognitive load), emotional resonance (does it match brand and audience?), discoverability (are interactive elements obvious?), composition (balance, whitespace, rhythm), typography (hierarchy, readability, font choices), color (purposeful use, cohesion, accessibility), states & edge cases (empty, loading, error, success), microcopy (clarity, tone, helpfulness).
 
 **Cognitive Load** (consult [cognitive-load](cognitive-load.md)):
-- Run the 8-item cognitive load checklist. Report failure count: 0-1 = low (good), 2-3 = moderate, 4+ = critical.
-- Count visible options at each decision point. If >4, flag it.
+- Run the 8-item cognitive load checklist with task, audience, evidence, and assessment limits. Use failure counts as a summary only; severity follows task impact.
+- Record visible choices, their grouping, familiarity, and any cross-screen recall. Never flag or fail a screen solely because it exceeds a fixed option count.
+- Apply the [UX principles correspondence](ux-principles.md). Report applicable principles, evidence, and owner; mark unavailable evidence as not assessed and count overlapping findings once.
 - Check for progressive disclosure: is complexity revealed only when needed?
 
 **Emotional Journey**:

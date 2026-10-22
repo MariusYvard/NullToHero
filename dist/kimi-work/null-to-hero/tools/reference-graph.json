@@ -133,6 +133,7 @@
     "skills/siteasy/references/tokens.md",
     "skills/siteasy/references/typeset.md",
     "skills/siteasy/references/typography.md",
+    "skills/siteasy/references/ux-principles.md",
     "skills/siteasy/references/ux-research.md",
     "skills/siteasy/references/ux-writing.md",
     "skills/siteasy/references/video.md",
@@ -853,6 +854,10 @@
     },
     {
       "from": "skills/siteasy/SKILL.md",
+      "to": "skills/siteasy/references/ux-principles.md"
+    },
+    {
+      "from": "skills/siteasy/SKILL.md",
       "to": "skills/siteasy/references/ux-research.md"
     },
     {
@@ -998,6 +1003,10 @@
     {
       "from": "skills/siteasy/references/clarify.md",
       "to": "skills/siteasy/references/ux-writing.md"
+    },
+    {
+      "from": "skills/siteasy/references/cognitive-load.md",
+      "to": "skills/siteasy/references/ux-principles.md"
     },
     {
       "from": "skills/siteasy/references/color-and-contrast.md",
@@ -1148,6 +1157,10 @@
       "to": "skills/siteasy/references/personas.md"
     },
     {
+      "from": "skills/siteasy/references/critique.md",
+      "to": "skills/siteasy/references/ux-principles.md"
+    },
+    {
       "from": "skills/siteasy/references/dark-mode-engineering.md",
       "to": "skills/siteasy/references/design-tokens.md"
     },
@@ -1229,6 +1242,10 @@
     },
     {
       "from": "skills/siteasy/references/form-patterns.md",
+      "to": "skills/siteasy/references/ux-principles.md"
+    },
+    {
+      "from": "skills/siteasy/references/form-patterns.md",
       "to": "skills/siteasy/references/ux-writing.md"
     },
     {
@@ -1253,6 +1270,10 @@
     },
     {
       "from": "skills/siteasy/references/gestalt.md",
+      "to": "skills/siteasy/references/distill.md"
+    },
+    {
+      "from": "skills/siteasy/references/gestalt.md",
       "to": "skills/siteasy/references/layout.md"
     },
     {
@@ -1266,6 +1287,10 @@
     {
       "from": "skills/siteasy/references/gestalt.md",
       "to": "skills/siteasy/references/typography.md"
+    },
+    {
+      "from": "skills/siteasy/references/gestalt.md",
+      "to": "skills/siteasy/references/ux-principles.md"
     },
     {
       "from": "skills/siteasy/references/harden.md",
@@ -1814,6 +1839,50 @@
     {
       "from": "skills/siteasy/references/typography.md",
       "to": "skills/siteasy/references/spatial-design.md"
+    },
+    {
+      "from": "skills/siteasy/references/ux-principles.md",
+      "to": "skills/siteasy/references/cognitive-load.md"
+    },
+    {
+      "from": "skills/siteasy/references/ux-principles.md",
+      "to": "skills/siteasy/references/critique.md"
+    },
+    {
+      "from": "skills/siteasy/references/ux-principles.md",
+      "to": "skills/siteasy/references/distill.md"
+    },
+    {
+      "from": "skills/siteasy/references/ux-principles.md",
+      "to": "skills/siteasy/references/form-patterns.md"
+    },
+    {
+      "from": "skills/siteasy/references/ux-principles.md",
+      "to": "skills/siteasy/references/gestalt.md"
+    },
+    {
+      "from": "skills/siteasy/references/ux-principles.md",
+      "to": "skills/siteasy/references/harden.md"
+    },
+    {
+      "from": "skills/siteasy/references/ux-principles.md",
+      "to": "skills/siteasy/references/information-architecture.md"
+    },
+    {
+      "from": "skills/siteasy/references/ux-principles.md",
+      "to": "skills/siteasy/references/interaction-design.md"
+    },
+    {
+      "from": "skills/siteasy/references/ux-principles.md",
+      "to": "skills/siteasy/references/journey-mapping.md"
+    },
+    {
+      "from": "skills/siteasy/references/ux-principles.md",
+      "to": "skills/siteasy/references/mobile-ergonomics.md"
+    },
+    {
+      "from": "skills/siteasy/references/ux-principles.md",
+      "to": "skills/siteasy/references/wcag-2-2.md"
     },
     {
       "from": "skills/siteasy/references/ux-research.md",

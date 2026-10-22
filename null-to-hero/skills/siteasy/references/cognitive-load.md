@@ -1,7 +1,7 @@
 ---
 name: cognitive-load
 description: "Cognitive load is the total mental effort required to use an interface. Overloaded users make mistakes, get frustrated, and leave. This reference helps identify and fix cognitive."
-version: 1.6.1
+version: 1.6.2
 ---
 
 # Cognitive Load Assessment
@@ -28,40 +28,50 @@ Mental effort spent building understanding. This is *good* cognitive load — it
 Evaluate the interface against these 8 items:
 
 - [ ] **Single focus**: Can the user complete their primary task without distraction from competing elements?
-- [ ] **Chunking**: Is information presented in digestible groups (≤4 items per group)?
+- [ ] **Chunking**: Is information grouped into meaningful units that fit this task and audience?
 - [ ] **Grouping**: Are related items visually grouped together (proximity, borders, shared background)?
 - [ ] **Visual hierarchy**: Is it immediately clear what's most important on the screen?
 - [ ] **One thing at a time**: Can the user focus on a single decision before moving to the next?
-- [ ] **Minimal choices**: Are decisions simplified (≤4 visible options at any decision point)?
+- [ ] **Minimal choices**: Are choices distinguishable, prioritized, and supported by useful defaults or filtering?
 - [ ] **Working memory**: Does the user need to remember information from a previous screen to act on the current one?
 - [ ] **Progressive disclosure**: Is complexity revealed only when the user needs it?
 
-**Scoring**: Count the failed items. 0–1 failures = low cognitive load (good). 2–3 = moderate (address soon). 4+ = high cognitive load (critical fix needed).
+**Assessment**: Record PASS, WARN, FAIL, or not assessed for each item, with the screen, task, and evidence. Count supported failures as a summary, not a severity formula. A count of options or checklist failures alone never makes an issue critical. Set severity from observed or well-supported task impact; when user evidence is missing, label the finding a heuristic hypothesis and propose a task test.
 
 ---
 
-## The Working Memory Rule
+## Working Memory Is Contextual
 
-**Humans can hold ≤4 items in working memory at once** (Miller's Law revised by Cowan, 2001).
+Miller's memory experiments and Cowan's later work concern memory under particular experimental conditions. They do not set a universal maximum for visible controls, navigation links, fields, or dashboard metrics. Recognition of persistent, labelled choices differs from recalling information that has disappeared. Familiarity, chunking, task complexity, and interruptions change the demand.
 
-At any decision point, count the number of distinct options, actions, or pieces of information a user must simultaneously consider:
-- **≤4 items**: Within working memory limits — manageable
-- **5–7 items**: Pushing the boundary — consider grouping or progressive disclosure
-- **8+ items**: Overloaded — users will skip, misclick, or abandon
+Use counts as descriptive evidence, never as automatic verdicts:
+
+| Situation | Review question | Appropriate response |
+|---|---|---|
+| Many clearly grouped, familiar choices remain visible | Can the intended user find and distinguish the needed option? | Keep useful access; test findability before hiding choices. |
+| A few ambiguous options compete equally | Can the user explain the differences and choose confidently? | Clarify labels, priority, defaults, or consequences even if there are only three choices. |
+| Details must be recalled across screens | What must be remembered, and is it available at the decision point? | Keep a summary visible, preserve selections, or allow comparison. |
+| An expert workspace has dense controls | Does density support frequent tasks for this audience? | Check efficiency and onboarding separately; offer grouping or customization where useful. |
+
+Hick-Hyman concerns choice reaction time under experimental conditions; it does not imply that every additional link worsens every task. Progressive disclosure should reduce irrelevant complexity without hiding frequent actions or adding costly navigation.
 
 **Practical applications**:
-- Navigation menus: ≤5 top-level items (group the rest under clear categories)
-- Form sections: ≤4 fields visible per group before a visual break
-- Action buttons: 1 primary, 1–2 secondary, group the rest in a menu
-- Dashboard widgets: ≤4 key metrics visible without scrolling
-- Pricing tiers: ≤3 options (more causes analysis paralysis)
+- Navigation: organize around user tasks and recognizable categories; evaluate findability rather than enforce a fixed link count.
+- Forms: group related fields, retain context, and remove unnecessary input; do not split a coherent task solely to meet a field quota.
+- Actions: make priority clear and explain meaningful alternatives; move rare actions only when discovery remains adequate.
+- Dashboards: prioritize the information needed for decisions while allowing useful comparison.
+- Pricing: make differences and consequences legible; test comprehension instead of imposing a universal tier limit.
+
+**Calibration examples**: A categorized directory with twelve visible links is not a failure by count alone. Three unexplained pricing options can still be difficult. A two-option decision that requires remembering details from a previous screen can have high memory demand.
+
+Sources: [Miller, 1956](https://doi.org/10.1037/h0043158), [Cowan, 2001](https://doi.org/10.1017/S0140525X01003922). These support contextual memory limits, not a menu-size rule. See the [UX principles correspondence](ux-principles.md) for audit ownership.
 
 ---
 
 ## Common Cognitive Load Violations
 
 ### 1. The Wall of Options
-**Problem**: Presenting 10+ choices at once with no hierarchy.
+**Problem**: Presenting competing choices without useful hierarchy, distinctions, or support for the current task.
 **Fix**: Group into categories, highlight recommended, use progressive disclosure.
 
 ### 2. The Memory Bridge
@@ -91,3 +101,12 @@ At any decision point, count the number of distinct options, actions, or pieces 
 ### 8. The Context Switch
 **Problem**: User must jump between screens/tabs/modals to gather info for a single decision.
 **Fix**: Co-locate the information needed for each decision. Reduce back-and-forth.
+
+
+## CROSS-SKILL REFERENCES
+
+| Need | Skill |
+|---|---|
+| Apply the UX principles correspondence | `/siteasy critique` |
+| Structure navigation and categories | `/siteasy ia` |
+| Validate task hypotheses with users | `/siteasy research` |
