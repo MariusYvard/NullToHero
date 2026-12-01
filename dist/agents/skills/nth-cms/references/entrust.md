@@ -63,9 +63,55 @@ Choose these settings according to the site:
 | `postgrest` | All four | Your PostgreSQL database exposed by PostgREST over HTTPS |
 | `d1` | `cloudflare-pages` | Cloudflare D1 binding on the Pages project |
 | `sqlite` | `node` | SQLite file on a private persistent volume, Node.js 22.18+ |
+| `github` | All four | Encrypted registries in a dedicated private GitHub repository |
 
 Set `account_backend` explicitly for a new handover. The generated `CMS.md` gives
 the migration file, environment variables or binding for that selection.
+
+For `github`, `account_rate_backend` selects where temporary login counters live.
+It defaults to SQLite on Node.js, D1 on Cloudflare Pages and PostgREST on Vercel
+and Netlify. Counters stay out of Git history. Use the same repository, branch and
+encryption key in the agency and client installations that share registries.
+
+## Agency console
+
+In a separate project, create `CONTENT.md` with a YAML block like this:
+
+```yaml
+agency: true
+host: node
+accounts: managed
+account_backend: github
+account_rate_backend: sqlite
+locale: fr
+agency_sites:
+  - site: atelier-production
+    label: Atelier
+    roles: [editor, manager]
+  - site: studio-production
+    label: Studio
+    roles: [editor]
+```
+
+From the agency project, run only the `cms-scaffold.mjs` command in step 4, then
+follow the generated `CMS.md`. The agency server exposes `/admin/accounts/` on
+its own HTTPS origin. Give it a dedicated
+account namespace and session secret. Initialize each client's managed registry
+first and use its exact `NTH_CMS_ACCOUNTS_SITE` identifier in `agency_sites`.
+The role list must match the client's content and path roles. An agency admin
+can manage every listed site. Clients can manage only their own site. The
+console and its client sites must read from the same authoritative registry.
+For SQLite, this means the same local database file. For dispersed hosts, use
+shared PostgreSQL or the encrypted GitHub backend.
+
+A shared database credential or GitHub token grants access at the storage
+provider level. Share credentials only among agency-controlled servers. For
+separate client stores, add `env_prefix: ATELIER` to a client entry. On the agency
+server use `NTH_CMS_AGENCY_ATELIER_URL` and `NTH_CMS_AGENCY_ATELIER_TOKEN` for a
+separate PostgreSQL endpoint or `NTH_CMS_AGENCY_ATELIER_GITHUB_REPO`,
+`NTH_CMS_AGENCY_ATELIER_GITHUB_BRANCH`, `NTH_CMS_AGENCY_ATELIER_GITHUB_TOKEN`, and
+`NTH_CMS_AGENCY_ATELIER_GITHUB_KEY` for a separate GitHub registry. With per-client
+credentials, each client server holds only the credentials for its own store.
 
 ## 4. Write
 

@@ -10,7 +10,7 @@ import { handle, signSession } from "../null-to-hero/tools/cms/bridge.mjs";
 import { accountStore } from "../null-to-hero/tools/cms/accounts-store.mjs";
 import { hashPassword } from "../null-to-hero/tools/cms/cms-account.mjs";
 import { cookiesFrom } from "../null-to-hero/tools/cms/cms-diagnose.mjs";
-import { apply, deploymentFor, plan, policyFrom } from "../null-to-hero/tools/cms/cms-scaffold.mjs";
+import { apply, artefacts, deploymentFor, plan, policyFrom } from "../null-to-hero/tools/cms/cms-scaffold.mjs";
 import { readProject } from "../null-to-hero/tools/cms/cms-lint.mjs";
 
 const PASSWORD = "test-only-cms-password";
@@ -185,6 +185,88 @@ test("scaffold selects the correct account schema, runtime wiring and handover",
   }
   assert.throws(() => deploymentFor({ ...DEFINITION, host: "vercel", account_backend: "sqlite" }), /requires host: node/);
   assert.throws(() => deploymentFor({ ...DEFINITION, host: "node", accounts: "env", account_backend: "sqlite" }), /requires accounts: managed/);
+});
+
+test("GitHub stores authenticated ciphertext and protects the registry revision", async () => {
+  const env = { ...ENV, NTH_CMS_ACCOUNTS_GITHUB_REPO: "fixture/secret-registry",
+    NTH_CMS_ACCOUNTS_GITHUB_TOKEN: "fixture-only", NTH_CMS_ACCOUNTS_GITHUB_KEY: Buffer.alloc(32, 99).toString("base64url") };
+  let content;
+  let sha;
+  let hidden = true;
+  let conflict = false;
+  const fetch = async (target, options) => {
+    const url = new URL(target);
+    if (url.hostname === "database.example.test") return Response.json(true);
+    assert.equal(url.hostname, "api.github.com");
+    if (url.pathname === "/repos/fixture/secret-registry") return Response.json({ private: hidden, visibility: hidden ? "private" : "public" });
+    if (options.method === "GET") return content ? Response.json({ type: "file", encoding: "base64", content, sha }) : new Response(null, { status: 404 });
+    if (conflict) return new Response(null, { status: 409 });
+    const body = JSON.parse(options.body);
+    assert.equal(body.sha, sha);
+    assert.equal(body.branch, "main");
+    content = body.content;
+    sha = (sha ? "b" : "a").repeat(40);
+    return Response.json({}, { status: 201 });
+  };
+  const store = accountStore(env, fetch, "github", "postgrest");
+  assert.equal(await store.read(), null);
+  await store.allowLogin(OWNER);
+  await store.init(JSON.parse(ENV.NTH_CMS_ACCOUNTS));
+  const envelope = Buffer.from(content, "base64").toString("utf8");
+  assert.match(envelope, /"v":1/);
+  assert.ok(!envelope.includes(OWNER) && !envelope.includes(HASH));
+  const state = await store.read();
+  assert.equal(state.accounts[0].email, OWNER);
+  conflict = true;
+  await assert.rejects(store.save(state, state.accounts, []), { status: 409 });
+  conflict = false;
+  await store.save(state, state.accounts, [{ operation: "test" }]);
+  await assert.rejects(store.save(state, state.accounts, []), { status: 409 });
+  const wrongNamespace = accountStore({ ...env, NTH_CMS_ACCOUNTS_SITE: "other-site" }, fetch, "github", "postgrest");
+  await assert.rejects(wrongNamespace.read(), { status: 503 });
+  hidden = false;
+  await assert.rejects(store.read(), { status: 503 });
+  await assert.rejects(store.save(state, state.accounts, []), { status: 503 });
+});
+
+test("agency sessions manage only listed registries and cannot be reused on a client site", async t => {
+  const sqlite = await import("node:sqlite").catch(() => null);
+  if (!sqlite) { t.skip("node:sqlite is unavailable in this Node.js version"); return; }
+  const db = new sqlite.DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(readFileSync(new URL("../null-to-hero/tools/cms/accounts-sqlite.sql", import.meta.url), "utf8"));
+  const env = { ...ENV, NTH_CMS_ACCOUNTS_DB: db, NTH_CMS_ACCOUNTS_SITE: "central-agency" };
+  const declaration = { host: "node", accounts: "managed", account_backend: "sqlite", agency: true,
+    agency_sites: [{ site: "client-a", label: "Client A", roles: ["editor"] }, { site: "client-b", label: "Client B", roles: ["manager"] }] };
+  const agency = policyFrom(declaration);
+  const client = policyFrom({ ...DEFINITION, host: "node", account_backend: "sqlite" });
+  for (const site of ["client-a", "client-b", "private-site"]) {
+    await accountStore({ ...env, NTH_CMS_ACCOUNTS_SITE: site }, null, "sqlite").init(JSON.parse(ENV.NTH_CMS_ACCOUNTS));
+  }
+  const call = (path, body, jar = {}, target = {}) => handle(new Request(`https://cms.example.test/api/cms${path}`, {
+    method: "POST", body: JSON.stringify(body), headers: {
+      cookie: Object.entries(jar).map(([name, value]) => `${name}=${value}`).join("; "),
+      "x-nth-csrf": jar["__Host-nth_cms_csrf"] || "",
+    },
+  }), { ...env, ...target.env }, { policy: target.policy || agency });
+  const atClient = { env: { NTH_CMS_ACCOUNTS_SITE: "client-a" }, policy: client };
+  assert.equal((await call("/session", { email: OWNER, password: PASSWORD }, {}, { env: atClient.env })).status, 500);
+  const admin = jarFrom((await call("/session", { email: OWNER, password: PASSWORD })).headers);
+  const editor = jarFrom((await call("/session", { email: EDITOR, password: PASSWORD }, {}, atClient)).headers);
+  const manage = (site, operation = "list", params = {}, jar = admin) => call("", { action: "accounts", params: { site, operation, ...params } }, jar);
+  assert.deepEqual((await (await manage("client-b")).json()).roles, ["admin", "manager"]);
+  assert.equal((await manage("private-site")).status, 403);
+  assert.equal((await manage("client-a", "list", {}, editor)).status, 401);
+  assert.equal((await call("", { action: "getDeployPreview" }, admin, atClient)).status, 401);
+  assert.equal((await call("", { action: "getDeployPreview" }, admin)).status, 403);
+  assert.equal((await manage("client-a", "disable", { email: EDITOR })).status, 200);
+  assert.equal((await call("", { action: "getDeployPreview" }, editor, atClient)).status, 401);
+  const other = await (await manage("client-b")).json();
+  assert.equal(other.accounts.find(account => account.email === EDITOR).active, true);
+  assert.equal(other.audit.length, 0);
+  const files = artefacts(declaration);
+  assert.ok(files.some(file => file.path === "nth-cms-server/serve.mjs"));
+  assert.ok(!files.some(file => file.path === ".github/workflows/publish-content.yml"));
 });
 
 test("scaffold compiles the matching API, policy and headers for each host", async t => {

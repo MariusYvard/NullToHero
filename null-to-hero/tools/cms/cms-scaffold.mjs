@@ -66,6 +66,7 @@ export function readContent(markdown) {
   const fence = /```ya?ml\n([\s\S]*?)\n```/.exec(String(markdown));
   if (!fence) throw new Error("CONTENT.md has no ```yaml block; nothing to compile");
   const declared = parse(fence[1]);
+  if (declared.agency === true) return declared;
   for (const key of ["branch", "collections", "media"]) {
     if (declared[key] === undefined) throw new Error(`CONTENT.md declares no ${key}`);
   }
@@ -141,6 +142,14 @@ const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif"];
 const TEXT_EXTENSIONS = [".md", ".markdown", ".json", ".yml", ".yaml"];
 
 export function policyFrom(declared) {
+  if (declared.agency === true) {
+    const { accountBackend, accountRateBackend } = deploymentFor(declared);
+    return {
+      accounts: "managed", accountBackend, accountRateBackend, agencySites: declared.agency_sites,
+      locale: declared.locale || "en", requiredRoles: ["admin"], rules: [], writeQuota: [],
+      sessionHours: 8, maxSessionHours: 24, maxRequestBytes: 32_768,
+    };
+  }
   const folders = declared.collections.filter(c => c.folder).map(c => c.folder.replace(/\/+$/, ""));
   const roots = folders.filter(f => !folders.some(other => other !== f && f.startsWith(`${other}/`)));
   const rules = [...new Set(roots)].sort().map(prefix => ({
@@ -173,6 +182,7 @@ export function policyFrom(declared) {
     requiredRoles: declared.roles,
     ...(declared.accounts === "managed" ? { accounts: "managed" } : {}),
     ...(declared.accounts === "managed" && declared.account_backend ? { accountBackend: declared.account_backend } : {}),
+    ...(declared.account_backend === "github" ? { accountRateBackend: deploymentFor(declared).accountRateBackend } : {}),
     sessionHours: 8,
     maxSessionHours: 24,
     writeQuota: declared.quota,
@@ -232,17 +242,39 @@ export function deploymentFor(declared) {
     throw new Error("CONTENT.md: accounts must be env or managed");
   }
   const accountBackend = declared.account_backend === undefined ? "supabase" : declared.account_backend;
-  if (!["supabase", "postgrest", "d1", "sqlite"].includes(accountBackend)) {
-    throw new Error("CONTENT.md: account_backend must be supabase, postgrest, d1 or sqlite");
+  const databases = ["supabase", "postgrest", "d1", "sqlite"];
+  if (![...databases, "github"].includes(accountBackend)) {
+    throw new Error("CONTENT.md: account_backend must be supabase, postgrest, d1, sqlite or github");
   }
   if (declared.account_backend !== undefined && declared.accounts !== "managed") {
     throw new Error("CONTENT.md: account_backend requires accounts: managed");
   }
-  if ((accountBackend === "sqlite" && host !== "node") || (accountBackend === "d1" && host !== "cloudflare-pages")) {
-    throw new Error(`CONTENT.md: account_backend ${accountBackend} requires host: ${accountBackend === "sqlite" ? "node" : "cloudflare-pages"}`);
+  const accountRateBackend = accountBackend === "github"
+    ? declared.account_rate_backend ?? ({ node: "sqlite", "cloudflare-pages": "d1" })[host] ?? "postgrest"
+    : undefined;
+  if ((accountBackend !== "github" && declared.account_rate_backend !== undefined)
+      || (accountRateBackend && !databases.includes(accountRateBackend))) {
+    throw new Error("CONTENT.md: account_rate_backend is for github and must be supabase, postgrest, d1 or sqlite");
+  }
+  const database = accountRateBackend || accountBackend;
+  if ((database === "sqlite" && host !== "node") || (database === "d1" && host !== "cloudflare-pages")) {
+    throw new Error(`CONTENT.md: account backend ${database} requires host: ${database === "sqlite" ? "node" : "cloudflare-pages"}`);
+  }
+  if (declared.agency === true) {
+    if (host !== "node" || declared.accounts !== "managed") throw new Error("CONTENT.md: agency requires host: node and accounts: managed");
+    const sites = declared.agency_sites;
+    if (!Array.isArray(sites) || !sites.length || sites.length > 200
+        || sites.some(entry => !/^[a-z0-9][a-z0-9-]{0,79}$/.test(entry?.site || "")
+          || typeof entry.label !== "string" || !entry.label.trim() || entry.label.length > 100
+          || !Array.isArray(entry.roles) || entry.roles.some(role => typeof role !== "string" || !/^[a-zA-Z0-9_-]{1,48}$/.test(role))
+          || (entry.env_prefix !== undefined && (!/^[A-Z][A-Z0-9_]{0,40}$/.test(entry.env_prefix)
+            || !["github", "postgrest", "supabase"].includes(accountBackend))))
+        || new Set(sites.map(entry => entry.site)).size !== sites.length) {
+      throw new Error("CONTENT.md: agency_sites requires unique site identifiers, labels and role lists");
+    }
   }
   const directory = host === "netlify" ? "netlify/functions" : "nth-cms-server";
-  return { host, accountBackend, directory, policyPath: `${directory}/cms-policy.json` };
+  return { host, accountBackend, accountRateBackend, directory, policyPath: `${directory}/cms-policy.json` };
 }
 
 function postgrestSchema(sql) {
@@ -263,7 +295,7 @@ commit;`);
 }
 
 function serverArtefacts(declared) {
-  const { host, accountBackend, directory, policyPath } = deploymentFor(declared);
+  const { host, accountBackend, accountRateBackend, directory, policyPath } = deploymentFor(declared);
   const source = name => readFileSync(join(HERE, name), "utf8");
   const bridge = source("bridge.mjs");
   const files = [
@@ -271,6 +303,7 @@ function serverArtefacts(declared) {
       ? bridge.replace('"./accounts-store.mjs"', '"../../nth-cms-server/accounts-store.mjs"') : bridge },
     { path: "nth-cms-server/accounts-store.mjs", body: source("accounts-store.mjs") },
     { path: "nth-cms-server/accounts-sql-backend.mjs", body: source("accounts-sql-backend.mjs") },
+    { path: "nth-cms-server/accounts-github.mjs", body: source("accounts-github.mjs") },
     { path: "nth-cms-server/cms-account.mjs", body: source("cms-account.mjs") },
     { path: "nth-cms-server/cms-diagnose.mjs", body: source("cms-diagnose.mjs") },
     { path: policyPath, body: `${JSON.stringify(policyFrom(declared), null, 2)}\n` },
@@ -293,16 +326,20 @@ function serverArtefacts(declared) {
   }
   if (host === "node") files.push({ path: `${directory}/serve.mjs`, body: source("node-server.mjs") });
   if (declared.accounts === "managed") {
-    if (accountBackend === "supabase") files.push({ path: "nth-cms-server/accounts-schema.sql", body: source("accounts-schema.sql") });
-    if (accountBackend === "postgrest") files.push({ path: "nth-cms-server/accounts-postgrest.sql", body: postgrestSchema(source("accounts-schema.sql")) });
-    if (accountBackend === "d1" || accountBackend === "sqlite") {
+    const database = accountRateBackend || accountBackend;
+    if (database === "supabase") files.push({ path: "nth-cms-server/accounts-schema.sql", body: source("accounts-schema.sql") });
+    if (database === "postgrest") files.push({ path: "nth-cms-server/accounts-postgrest.sql", body: postgrestSchema(source("accounts-schema.sql")) });
+    if (database === "d1" || database === "sqlite") {
       files.push({ path: "nth-cms-server/accounts-sqlite.sql", body: source("accounts-sqlite.sql") });
     }
-    if (accountBackend === "sqlite") files.push({ path: "nth-cms-server/accounts-node-sqlite.mjs", body: source("accounts-node-sqlite.mjs") });
+    if (database === "sqlite") files.push({ path: "nth-cms-server/accounts-node-sqlite.mjs", body: source("accounts-node-sqlite.mjs") });
     for (const name of ["index.html", "accounts.css", "accounts.js"]) {
-      const body = source(`account-admin-${name}`);
-      files.push({ path: `admin/accounts/${name}`, body: name === "index.html" && declared.locale === "fr"
-        ? body.replace('lang="en"', 'lang="fr"') : body });
+      let body = source(`account-admin-${name}`);
+      if (name === "index.html") {
+        if (declared.locale === "fr") body = body.replace('lang="en"', 'lang="fr"');
+        if (declared.agency === true) body = body.replace("<body>", '<body data-agency="true">');
+      }
+      files.push({ path: `admin/accounts/${name}`, body });
     }
   }
   return files;
@@ -344,6 +381,13 @@ export function workflowFor(declared) {
 // écrire la consigne exacte avec les vrais noms de ce site plutôt qu'un modèle
 // à trous, et dire à la fin ce qu'aucun contrôle ne pourra constater.
 export function handoverFor(declared) {
+  if (declared.agency === true) {
+    const fr = declared.locale === "fr";
+    const { accountBackend, accountRateBackend } = deploymentFor(declared);
+    return `# ${fr ? "Console d’agence" : "Agency console"}\n\n${storageInstructions(accountBackend, fr, accountRateBackend)}\n\n`
+      + (fr ? "Configurez `NTH_CMS_ORIGIN` avec l’origine HTTPS de la console, `NTH_CMS_ACCOUNTS_SITE` avec un identifiant réservé à l’agence, et un `NTH_CMS_SESSION_SECRET` propre à la console. Créez le compte initial avec `node nth-cms-server/cms-account.mjs add admin@example.com --roles admin`. Configurez la sortie dans `NTH_CMS_ACCOUNTS`, puis retirez la variable après la première connexion et la vérification du registre. Servez `node nth-cms-server/serve.mjs` derrière un proxy HTTPS qui relaie toutes les routes. Initialisez chaque site client une fois avant de le sélectionner dans la console.\n"
+        : "Set `NTH_CMS_ORIGIN` to the console HTTPS origin, `NTH_CMS_ACCOUNTS_SITE` to an agency-only identifier, and use a separate `NTH_CMS_SESSION_SECRET`. Bootstrap the agency administrator using `node nth-cms-server/cms-account.mjs add admin@example.com --roles admin`. Set the output in `NTH_CMS_ACCOUNTS`, then remove the variable after the first sign-in and verification. Run `node nth-cms-server/serve.mjs` behind an HTTPS proxy that forwards all routes. Initialize each client site's registry once before selecting it on the console.\n");
+  }
   const repo = declared.repo || "<propriétaire/dépôt>";
   const site = declared.site || "<le site chez l'hébergeur>";
   const branch = declared.branch;
@@ -358,7 +402,7 @@ export function handoverFor(declared) {
 }
 
 function hostingInstructions(declared, fr, managed) {
-  const { host, accountBackend, policyPath } = deploymentFor(declared);
+  const { host, accountBackend, accountRateBackend, policyPath } = deploymentFor(declared);
   const instructions = ({
     netlify: fr ? "Publiez le dossier statique et déployez `netlify/functions/cms.mjs` avec les fonctions du projet."
       : "Publish the static output and deploy `netlify/functions/cms.mjs` with the project functions.",
@@ -379,7 +423,7 @@ function hostingInstructions(declared, fr, managed) {
   const accountInstructions = managed ? (fr ? `
 ## Administration des comptes
 
-${storageInstructions(accountBackend, true)}
+${storageInstructions(accountBackend, true, accountRateBackend)}
 
 Configurez aussi \`NTH_CMS_ACCOUNTS_SITE\`, un identifiant unique par site et environnement composé de lettres minuscules, chiffres et tirets.
 
@@ -389,7 +433,7 @@ Le rôle \`admin\` donne accès à l’espace de gestion. Pour éditer le conten
 ` : `
 ## Account administration
 
-${storageInstructions(accountBackend, false)}
+${storageInstructions(accountBackend, false, accountRateBackend)}
 
 Also set \`NTH_CMS_ACCOUNTS_SITE\`, a unique identifier per site and environment using lowercase letters, digits and hyphens.
 
@@ -400,7 +444,13 @@ The \`admin\` role grants access to account administration. Assign an editing ro
   return `\n## ${fr ? "Hébergement" : "Hosting"} · ${host}\n\n${instructions}\n\n${files}\n\n${deploy}\n\n${fr ? "Politique de publication" : "Publishing policy"} \`${policyPath}\`.\n${accountInstructions}`;
 }
 
-function storageInstructions(backend, fr) {
+function storageInstructions(backend, fr, rateBackend) {
+  if (backend === "github") {
+    const instructions = fr
+      ? "Utilisez un dépôt GitHub privé dédié avec une branche existante. Configurez `NTH_CMS_ACCOUNTS_GITHUB_REPO` (`organisation/dépôt`), `NTH_CMS_ACCOUNTS_GITHUB_BRANCH` (par défaut `main`), `NTH_CMS_ACCOUNTS_GITHUB_TOKEN` (Contents en lecture/écriture sur ce dépôt) et `NTH_CMS_ACCOUNTS_GITHUB_KEY` (32 octets aléatoires encodés en base64url, à garder côté serveur). Les comptes sont chiffrés avant chaque commit."
+      : "Use a dedicated private GitHub repository with an existing branch. Set `NTH_CMS_ACCOUNTS_GITHUB_REPO` (`owner/repo`), `NTH_CMS_ACCOUNTS_GITHUB_BRANCH` (defaults to `main`), `NTH_CMS_ACCOUNTS_GITHUB_TOKEN` (repository Contents read/write), and `NTH_CMS_ACCOUNTS_GITHUB_KEY` (32 random bytes encoded as base64url, kept server-side). Account data is encrypted before each commit.";
+    return `${instructions}\n\n${fr ? "Pour les compteurs temporaires de connexion" : "For temporary login counters"} (${rateBackend})\n\n${storageInstructions(rateBackend, fr)}\n`;
+  }
   const instructions = {
     supabase: [
       "Appliquez `nth-cms-server/accounts-schema.sql` à un projet Supabase dédié. Configurez `NTH_CMS_ACCOUNTS_URL` avec l’URL de la Data API, suffixe `/rest/v1` compris, et `NTH_CMS_ACCOUNTS_TOKEN` avec la clé serveur du projet.",
@@ -615,6 +665,11 @@ export function faviconBlock(url) {
 }
 
 export function artefacts(declared) {
+  if (declared.agency === true) return [
+    ...serverArtefacts(declared),
+    { path: "admin/theme.css", body: themeCss(declared.theme) },
+    { path: "CMS.md", body: handoverFor(declared) },
+  ];
   const admin = readFileSync(join(HERE, "admin-index.html"), "utf8")
     .replace(/decap-cms-VERSION/g, `decap-cms-${BUNDLE_VERSION}`)
     .replace(/ *NTH_MANAGED_ACCOUNTS\n/, declared.accounts === "managed" ? '    <meta name="nth-cms-managed-accounts" content="true" />\n' : "")
@@ -784,7 +839,8 @@ if (isCli()) {
   }
 
   const managed = declared.accounts === "managed";
-  const roles = [...new Set([declared.roles?.[0] || "editor", ...(managed ? ["admin"] : [])])].join(",");
+  const roles = declared.agency === true ? "admin"
+    : [...new Set([declared.roles?.[0] || "editor", ...(managed ? ["admin"] : [])])].join(",");
   console.log(managed ? "\n  Create the initial administrator and follow CMS.md to enable /admin/accounts/.\n"
     : "\n  Create one account per person who may edit.\n");
   console.log("      node nth-cms-server/cms-account.mjs \\");
@@ -792,7 +848,7 @@ if (isCli()) {
   console.log("  It prints one environment variable and one password, once.");
 
   const bundle = join(root, "admin", `decap-cms-${BUNDLE_VERSION}`, "decap-cms.js");
-  if (!existsSync(bundle)) {
+  if (declared.agency !== true && !existsSync(bundle)) {
     console.log("\n  The editor itself is not vendored yet. From the project root:\n");
     console.log(`      node ${relative(root, join(HERE, "vendor-decap.mjs")) || "vendor-decap.mjs"} .\n`);
     console.log("  It fetches one npm tarball and keeps the entry plus its ninety-two chunks,");

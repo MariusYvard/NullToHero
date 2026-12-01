@@ -1,6 +1,7 @@
 import { createHmac, randomUUID, randomBytes, scrypt } from "node:crypto";
 import { promisify } from "node:util";
 import { sqliteAccountBackend } from "./accounts-sql-backend.mjs";
+import { githubAccountBackend } from "./accounts-github.mjs";
 
 const derive = promisify(scrypt);
 const ADMIN = "admin";
@@ -64,26 +65,30 @@ function restBackend(env, fetchImpl, provider, site) {
   };
 }
 
-export function accountStore(env, fetchImpl, provider = "supabase") {
-  const site = env.NTH_CMS_ACCOUNTS_SITE;
-  if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(site || "")) throw unavailable();
-  let backend;
+function databaseBackend(env, fetchImpl, provider, site) {
   if (provider === "d1" || provider === "sqlite") {
     const binding = env.NTH_CMS_ACCOUNTS_DB;
     if (provider === "d1" && typeof binding?.withSession === "function") {
       // Use the primary for each request so account revocation cannot read a lagging replica.
       const session = binding.withSession("first-primary");
-      backend = sqliteAccountBackend((query, params) => session.prepare(query).bind(...params).first(), site);
+      return sqliteAccountBackend((query, params) => session.prepare(query).bind(...params).first(), site);
     } else if (provider === "sqlite" && typeof binding?.prepare === "function") {
-      backend = sqliteAccountBackend((query, params) => binding.prepare(query).get(...params), site);
+      return sqliteAccountBackend((query, params) => binding.prepare(query).get(...params), site);
     }
   } else if (provider === "supabase" || provider === "postgrest") {
-    backend = restBackend(env, fetchImpl, provider, site);
+    return restBackend(env, fetchImpl, provider, site);
   }
-  if (!backend) throw unavailable();
+}
+
+export function accountStore(env, fetchImpl, provider = "supabase", rateProvider) {
+  const site = env.NTH_CMS_ACCOUNTS_SITE;
+  if (!/^[a-z0-9][a-z0-9-]{0,79}$/.test(site || "")) throw unavailable();
+  const database = databaseBackend(env, fetchImpl, provider === "github" ? rateProvider || "none" : provider, site);
+  const backend = provider === "github" ? githubAccountBackend(env, fetchImpl, site) : database;
+  if (!backend || !database) throw unavailable();
 
   async function run(method, ...args) {
-    try { return await backend[method](...args); }
+    try { return await (method === "allowLogin" ? database : backend)[method](...args); }
     catch { throw unavailable(); }
   }
   return {

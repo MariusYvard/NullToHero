@@ -12,7 +12,7 @@
 <body>
   <main>
     <header>
-      <a href="../" data-label="editor">Content editor</a>
+      <a href="../" id="editor-link" data-label="editor">Content editor</a>
       <button id="logout" type="button" hidden data-label="logout">Sign out</button>
     </header>
     <h1 data-label="title">CMS accounts</h1>
@@ -23,6 +23,10 @@
       <button data-label="login">Sign in</button>
     </form>
     <section id="workspace" hidden>
+      <div id="site-picker" hidden>
+        <label for="site" data-label="site">Site</label>
+        <select id="site"></select>
+      </div>
       <div class="toolbar">
         <h2 data-label="directory">Accounts</h2>
         <button id="refresh" type="button" data-label="refresh">Refresh</button>

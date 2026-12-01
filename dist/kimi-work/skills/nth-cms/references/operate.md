@@ -40,6 +40,16 @@ JSONB and D1/SQLite use JSON text for `accounts` and `audit`. The login counters
 are temporary. Clear any old bootstrap variable, rotate the session secret and
 verify an administrator can sign in before directing traffic to the new backend.
 
+With GitHub storage, the repository holds encrypted registry versions, including
+in its history. Protect access to the repository and keep the encryption key in
+the server's secret manager and a private recovery backup. An agency console and
+its client sites use distinct session secrets. Use a dedicated registry repository
+with tightly scoped write access and leave force pushes disabled. Restoration of
+an older Git revision is a registry restore. Review accounts and rotate session
+secrets before resuming traffic. Changing the encryption key requires re-encrypting
+the registry before changing the deployed key. GitHub API quotas apply to registry
+reads and updates. Choose a database backend for sites with high traffic.
+
 ## Checks
 
     node "${NTH_ROOT}/tools/cms/cms-lint.mjs" .

@@ -8,6 +8,7 @@
     reset: "Reset password", disable: "Disable", enable: "Enable", revoke: "Revoke sessions", remove: "Delete account",
     saved: "Account change saved.", noChanges: "No account changes yet.", connection: "Could not reach the CMS.",
     denied: "Only CMS administrators can manage accounts.", expired: "Sign in again to continue.",
+    site: "Site", agency: "Agency console",
   };
   const fr = {
     title: "Comptes du CMS", editor: "Éditeur de contenu", logout: "Se déconnecter", login: "Se connecter", email: "Adresse e-mail",
@@ -17,6 +18,7 @@
     reset: "Réinitialiser le mot de passe", disable: "Désactiver", enable: "Réactiver", revoke: "Révoquer les sessions", remove: "Supprimer le compte",
     saved: "Modification enregistrée.", noChanges: "Aucune modification pour le moment.", connection: "Impossible de joindre le CMS.",
     denied: "Seuls les administrateurs du CMS peuvent gérer les comptes.", expired: "Reconnectez-vous pour continuer.",
+    site: "Site", agency: "Console d’agence",
   };
   const lang = document.documentElement.lang;
   const w = lang === "fr" ? fr : en;
@@ -24,12 +26,19 @@
   const { login, workspace, status, logout, create, change } = Object.fromEntries(
     ["login", "workspace", "status", "logout", "create", "change"].map(id => [id, element(id)]));
   const changeForm = element("change-form");
+  const sitePicker = element("site");
   const changePassword = changeForm.elements.namedItem("password");
   let data;
   let pending;
+  let busy = false;
   const csrf = () => document.cookie.split(/;\s*/).find(value => value.startsWith("__Host-nth_cms_csrf="))?.split("=")[1];
   document.title = w.title;
   for (const node of document.querySelectorAll("[data-label]")) node.textContent = w[node.dataset.label];
+  if (document.body.dataset.agency === "true") {
+    document.title = w.agency;
+    document.querySelector("h1").textContent = w.agency;
+    element("editor-link").hidden = true;
+  }
 
   async function post(path, body) {
     const headers = { "content-type": "application/json" };
@@ -70,6 +79,7 @@
   }
 
   function showChange(operation, account) {
+    if (busy) return;
     pending = { operation, email: account.email };
     changeForm.reset();
     element("change-title").textContent = w[operation];
@@ -88,6 +98,11 @@
     workspace.hidden = false;
     logout.hidden = false;
     status.textContent = message || data.actor;
+    element("site-picker").hidden = !data.sites;
+    if (data.sites) {
+      sitePicker.replaceChildren(...data.sites.map(({ site, label }) => new Option(label, site)));
+      sitePicker.value = data.site;
+    }
     roleFields(element("create-roles"), data.roles.includes("editor") ? ["editor"] : []);
     const accounts = element("accounts");
     accounts.replaceChildren();
@@ -120,7 +135,7 @@
     }));
   }
 
-  const accountsCall = params => post("", { action: "accounts", params });
+  const accountsCall = (params, site = data?.site) => post("", { action: "accounts", params: { ...params, site } });
 
   function report(error, target = status) {
     if (error.status === 401) signedOut(w.expired);
@@ -129,9 +144,12 @@
   }
 
   async function withButton(button, action, onError = report) {
+    if (busy) return;
+    busy = true;
     button.disabled = true;
+    sitePicker.disabled = true;
     try { await action(); } catch (error) { onError(error); }
-    finally { button.disabled = false; }
+    finally { button.disabled = false; sitePicker.disabled = false; busy = false; }
   }
 
   const submit = (form, action, onError) => form.addEventListener("submit", event => {
@@ -155,12 +173,18 @@
     if (params.operation === "reset") params.password = form.get("password");
     render(await accountsCall(params), w.saved);
     change.close();
-    if (params.email === data.actor) signedOut(`${w.saved} ${w.expired}`);
+    if (params.email === data.actor && (!data.site || data.site === data.sessionSite)) signedOut(`${w.saved} ${w.expired}`);
   }, error => report(error, element("change-error")));
 
   change.addEventListener("close", () => changeForm.reset());
   element("cancel").addEventListener("click", () => change.close());
   element("refresh").addEventListener("click", event => void withButton(event.currentTarget, async () => render(await accountsCall({ operation: "list" }))));
+  sitePicker.addEventListener("change", () => {
+    const target = sitePicker.value;
+    // Keep the displayed registry and its selected site aligned until the load succeeds.
+    sitePicker.value = data.site;
+    void withButton(sitePicker, async () => render(await accountsCall({ operation: "list" }, target)));
+  });
   logout.addEventListener("click", () => void withButton(logout, async () => {
     await post("/session", { action: "logout" });
     login.reset();

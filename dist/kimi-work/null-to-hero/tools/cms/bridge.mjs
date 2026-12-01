@@ -60,7 +60,7 @@ const GITHUB = "https://api.github.com";
 // repo named `content` passes. A prefix without a trailing slash is one exact file.
 export function loadPolicy(policy = POLICY) {
   const bad = why => { throw new Error(`cms-policy.json: ${why}`); };
-  if (!Array.isArray(policy.rules) || !policy.rules.length) bad("no rules");
+  if (!Array.isArray(policy.rules) || (!policy.rules.length && !policy.agencySites)) bad("no rules");
   if (!Array.isArray(policy.requiredRoles)) bad("requiredRoles must be a list");
   if (!Array.isArray(policy.writeQuota)) bad("writeQuota must be a list of windows");
   for (const w of policy.writeQuota) {
@@ -405,6 +405,8 @@ const SAY = {
     "bad csrf token": "Jeton de sécurité invalide. Rechargez la page.",
     "invalid request origin": "Origine de la requête refusée.",
     "account storage unavailable": "Le registre des comptes est indisponible.",
+    "site is not initialized": "Le registre du site doit d’abord être initialisé.",
+    "site is not managed by this agency": "Ce site ne fait pas partie des sites gérés par cette agence.",
     "accounts changed; reload and retry": "Les comptes ont changé. Actualisez la liste et réessayez.",
     "too many sign-in attempts": "Trop de tentatives de connexion. Réessayez plus tard.",
     "an administrator must initialize account storage": "Un administrateur doit initialiser le registre des comptes.",
@@ -769,9 +771,19 @@ export async function handle(req, env, deps = {}) {
   if (!body || typeof body !== "object" || Array.isArray(body)) return fail(400, say(policy.locale, "invalid JSON"));
 
   const managed = policy.accounts === "managed";
+  const site = env.NTH_CMS_ACCOUNTS_SITE;
+  if (policy.agencySites?.some(entry => entry.site === site)) return fail(500, say(policy.locale, "bridge is not configured"));
+  const storeFor = (target, prefix) => {
+    const config = { ...env, NTH_CMS_ACCOUNTS_SITE: target };
+    if (prefix) {
+      const suffixes = policy.accountBackend === "github" ? ["GITHUB_REPO", "GITHUB_BRANCH", "GITHUB_TOKEN", "GITHUB_KEY"] : ["URL", "TOKEN"];
+      for (const suffix of suffixes) config[`NTH_CMS_ACCOUNTS_${suffix}`] = env[`NTH_CMS_AGENCY_${prefix}_${suffix}`];
+    }
+    return accountStore(config, fetchImpl, policy.accountBackend, policy.accountRateBackend);
+  };
   if (pathname === "/api/cms/session") {
     try {
-      return await session(body, env, policy, secret, now, managed ? () => accountStore(env, fetchImpl, policy.accountBackend) : null);
+      return await session(body, env, policy, secret, now, managed ? () => storeFor(site) : null);
     } catch (error) {
       if (error instanceof AccountError) return fail(error.status, say(policy.locale, error.message));
       return fail(500, say(policy.locale, "bridge error"));
@@ -781,6 +793,7 @@ export async function handle(req, env, deps = {}) {
   const claims = verifySession(cookies(req)[COOKIE], secret, now);
   if (!claims) return fail(401, say(policy.locale, "not signed in"));
   if (!managed && claims.version) return fail(401, say(policy.locale, "session expired"));
+  if (managed && claims.site !== site) return fail(401, say(policy.locale, "session expired"));
   // The sliding window keeps a working editor signed in; the ceiling means a
   // captured cookie dies on its own even if it is used every minute.
   if (now > (claims.iat || 0) + policy.maxSessionHours * 3600_000) return fail(401, say(policy.locale, "session expired"));
@@ -791,15 +804,18 @@ export async function handle(req, env, deps = {}) {
   let managedCount;
   if (managed) {
     try {
-      const store = accountStore(env, fetchImpl, policy.accountBackend);
+      const store = storeFor(site);
       const state = await store.read();
       const account = state?.accounts.find(record => record.email === claims.sub && record.active);
       if (!account?.version || account.version !== claims.version) return fail(401, say(policy.locale, "session expired"));
       claims.roles = account.roles;
       if (body.action === "accounts") {
-        const view = await manageAccounts(store, state, account, body.params, policy, now);
+        const view = policy.agencySites
+          ? await agencyAccounts(storeFor, store, state, account, body.params, policy, site, now)
+          : await manageAccounts(store, state, account, body.params, policy, now);
         return json(view, 200, refresh(claims, secret, now, policy));
       }
+      if (policy.agencySites) return fail(403, say(policy.locale, "this account has no editing role"));
       if (!canEdit(account, policy)) return fail(403, say(policy.locale, "this account has no editing role"));
       managedCount = state.accounts.filter(record => record.active).length;
     } catch (error) {
@@ -882,6 +898,20 @@ function refresh(claims, secret, now, policy) {
 
 const canEdit = (account, policy) => !policy.requiredRoles.length || policy.requiredRoles.some(role => account.roles.includes(role));
 
+async function agencyAccounts(storeFor, homeStore, homeState, actor, input, policy, site, now) {
+  if (!actor.roles.includes("admin")) throw new AccountError(403, "account administration requires the admin role");
+  const sites = [{ site, label: policy.locale === "fr" ? "Comptes de l’agence" : "Agency accounts" },
+    ...policy.agencySites.filter(target => target.site !== site)];
+  const target = sites.find(entry => entry.site === (input?.site ?? site));
+  if (!target) throw new AccountError(403, "site is not managed by this agency");
+  const own = target.site === site;
+  const store = own ? homeStore : storeFor(target.site, target.env_prefix);
+  const state = own ? homeState : await store.read();
+  if (!state) throw new AccountError(409, "site is not initialized");
+  const view = await manageAccounts(store, state, actor, input, own ? policy : { requiredRoles: target.roles, rules: [] }, now);
+  return { ...view, site: target.site, sessionSite: site, sites: sites.map(({ site, label }) => ({ site, label })) };
+}
+
 async function session(body, env, policy, secret, now, getStore) {
   if (body.action === "logout") {
     const headers = new Headers({ "content-type": "application/json; charset=utf-8" });
@@ -917,7 +947,8 @@ async function session(body, env, policy, secret, now, getStore) {
     account = seeded?.accounts.find(record => record.email === account.email && record.active && record.password === account.password);
     if (!account) return fail(401, say(policy.locale, "wrong email or password"));
   }
-  if (!canEdit(account, policy) && !(store && account.roles.includes("admin"))) {
+  if ((policy.agencySites && !account.roles.includes("admin"))
+      || (!canEdit(account, policy) && !(store && account.roles.includes("admin")))) {
     console.log(JSON.stringify({ cms: "login-no-role", who: account.email, roles: account.roles }));
     return fail(403, say(policy.locale, "this account has no editing role"));
   }
@@ -927,7 +958,7 @@ async function session(body, env, policy, secret, now, getStore) {
   const claims = {
     sub: account.email, email: account.email,
     roles: account.roles, csrf, iat: now, exp: now + ttl * 1000,
-    ...(store ? { version: account.version } : {}),
+    ...(store ? { version: account.version, site: env.NTH_CMS_ACCOUNTS_SITE } : {}),
   };
   console.log(JSON.stringify({ cms: "login", who: claims.email, roles: claims.roles }));
   const headers = new Headers({ "content-type": "application/json; charset=utf-8" });

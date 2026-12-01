@@ -23,7 +23,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, dirname, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse, YamlError } from "./yaml-lite.mjs";
-import { readContent, policyFrom, deploymentFor } from "./cms-scaffold.mjs";
+import { readContent, policyFrom, deploymentFor, plan } from "./cms-scaffold.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const IMAGE = [".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif", ".svg"];
@@ -420,6 +420,12 @@ export const META = () => {
 
 export function lint(context) {
   const meta = context.meta || META();
+  if (context.agencySteps) {
+    return context.agencySteps.filter(step => step.state !== "same").map(step => ({
+      id: "CMS-23", severity: "error", family: "config", title: "Agency scaffold",
+      where: step.path, detail: `Compiled agency file: ${step.state}`,
+    }));
+  }
   const findings = [];
   for (const [id, run] of Object.entries(CHECKS)) {
     const row = meta.get(id) || { Severity: "error", Title: id, Family: "config" };
@@ -436,6 +442,9 @@ const lf = text => (text === null ? null : text.replace(/\r\n/g, "\n"));
 
 export function readProject(root) {
   const read = rel => (existsSync(join(root, rel)) ? lf(readFileSync(join(root, rel), "utf8")) : null);
+  const content = read("CONTENT.md");
+  const declaration = content ? readContent(content) : {};
+  if (declaration.agency === true) return { agencySteps: plan(root, declaration) };
   const files = new Set(), dirs = new Set();
   (function walk(dir) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
@@ -448,8 +457,7 @@ export function readProject(root) {
 
   const configText = read("admin/config.yml");
   if (configText === null) throw new Error("admin/config.yml is missing; run /siteasy entrust first");
-  const content = read("CONTENT.md");
-  const { host, policyPath } = deploymentFor(content ? readContent(content) : {});
+  const { host, policyPath } = deploymentFor(declaration);
   const policyText = read(policyPath);
   if (policyText === null) throw new Error(`${policyPath} is missing`);
   const vercel = host === "vercel" ? read("vercel.json") : null;

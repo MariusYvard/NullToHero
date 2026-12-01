@@ -497,7 +497,9 @@ One file is written by hand, `CONTENT.md`: what the owner may edit, the branch, 
 
 Choose `host: netlify`, `host: vercel`, `host: cloudflare-pages` or `host: node` in `CONTENT.md`. The scaffold generates the matching adapter and deployment instructions while GitHub remains the content store. The standalone Node.js option runs behind the site's HTTPS reverse proxy.
 
-Set `accounts: managed` to add `/admin/accounts/`. Choose `account_backend: supabase`, `postgrest` (your own PostgreSQL), `d1` (Cloudflare Pages) or `sqlite` (standalone Node.js). Administrators can create, suspend, reactivate and delete accounts, grant roles, reset passwords and revoke sessions. The console shows the last 100 account changes. Older sites can keep their environment-based account list. The generated `CMS.md` gives the setup steps.
+Set `accounts: managed` to add `/admin/accounts/`. Choose `account_backend: supabase`, `postgrest` (your own PostgreSQL), `d1` (Cloudflare Pages), `sqlite` (standalone Node.js) or `github` (encrypted registries in a dedicated private repository). Administrators can create, suspend, reactivate and delete accounts, grant roles, reset passwords and revoke sessions. The console shows the last 100 account changes. Older sites can keep their environment-based account list. The generated `CMS.md` gives the setup steps.
+
+Set `agency: true` in a separate Node.js project to manage the accounts and audit histories of several sites from one console. Client sites share the registry backend and have independent sessions. GitHub storage keeps temporary login counters in a separate database.
 
 Measured on a real 33-page site: 712 fields extracted, and 32 of the 33 pages come back byte for byte identical after the extraction is filled back in. The one that does not holds a doubled space, and the tool names the page rather than staying quiet.
 
