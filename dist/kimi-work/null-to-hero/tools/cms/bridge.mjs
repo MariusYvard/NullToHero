@@ -1,6 +1,6 @@
 // bridge.mjs — the write bridge between a Decap CMS admin page and one GitHub
 // branch. `/siteasy entrust` copies this file verbatim to the client project as
-// `netlify/functions/cms.mjs`; only `cms-policy.json` next to it is generated.
+// a server-only directory. The selected host adapter calls handle().
 //
 // WHY THIS FILE EXISTS
 // --------------------
@@ -18,17 +18,12 @@
 //
 // WHO IS ALLOWED IN
 // -----------------
-// The accounts are this bridge's own, minted by `cms-account.mjs` and carried in
-// one environment variable. There is no identity provider behind it, and that is
-// the point: with Netlify Identity, whether a stranger could sign in depended on
-// the site owner having switched registration to invite only in a console we do
-// not control, and a missed switch is silent. Here the only accounts that exist
-// are the ones somebody typed a command to create.
+// Accounts are provisioned by the owner. Existing sites may use an environment
+// list. Managed sites import that list once and use Postgres as the authority
+// for accounts, roles and session revocation.
 //
-// Passwords are never stored. What the variable holds is a scrypt derivation,
-// with its parameters, its salt and a random per-account pepper of nothing: the
-// salt is per account and the work factor is written into the record, so raising
-// it later does not invalidate the accounts already minted.
+// Only salted scrypt derivations are stored. Each record carries its work factor
+// so a parameter upgrade can preserve existing accounts.
 //
 // Environment:
 //   NTH_CMS_SESSION_SECRET   32+ random bytes, signs the session cookie
@@ -45,7 +40,9 @@
 // against them without a network or a Netlify runtime.
 
 import { createHmac, timingSafeEqual, randomBytes, createHash, scryptSync } from "node:crypto";
+import { Buffer } from "node:buffer";
 import POLICY from "./cms-policy.json" with { type: "json" };
+import { accountStore, AccountError, manageAccounts } from "./accounts-store.mjs";
 
 export const config = { path: ["/api/cms", "/api/cms/session"] };
 
@@ -149,9 +146,10 @@ export function loadAccounts(raw) {
 // variable. Le nombre de comptes suffit à distinguer les trois états qui se
 // ressemblent depuis l'extérieur : variable absente, variable posée sur le
 // mauvais contexte de déploiement, variable posée mais vide.
-export function envState(env, secret = env.NTH_CMS_SESSION_SECRET) {
-  let accounts = null;
-  try { accounts = loadAccounts(env.NTH_CMS_ACCOUNTS).length; } catch { accounts = null; }
+export function envState(env, secret = env.NTH_CMS_SESSION_SECRET, accounts = null) {
+  if (accounts === null) {
+    try { accounts = loadAccounts(env.NTH_CMS_ACCOUNTS).length; } catch { /* Unreadable configuration. */ }
+  }
   return {
     session_secret: Boolean(secret) && String(secret).length >= 32,
     accounts,                       // null : la variable est absente ou illisible
@@ -163,11 +161,11 @@ export function envState(env, secret = env.NTH_CMS_SESSION_SECRET) {
 // An unknown email still pays for one derivation, so the answer takes the same
 // time whether or not the account exists. Otherwise the login route is an oracle
 // that tells anyone which addresses are worth attacking.
-const DECOY = "scrypt$16384$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
+const DECOY = "scrypt$32768$8$1$AAAAAAAAAAAAAAAAAAAAAA$AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA";
 
 export function authenticate(email, password, accounts) {
   const wanted = String(email || "").trim().toLowerCase();
-  const found = accounts.find(a => a.email === wanted);
+  const found = accounts.find(a => a.email === wanted && a.active !== false);
   const ok = verifyPassword(password, found ? found.password : DECOY);
   return ok && found ? found : null;
 }
@@ -405,6 +403,18 @@ const SAY = {
     "the request body is not valid UTF-8": "Le texte envoyé n'est pas encodé en UTF-8.",
     "invalid JSON": "L'envoi est illisible.",
     "bad csrf token": "Jeton de sécurité invalide. Rechargez la page.",
+    "invalid request origin": "Origine de la requête refusée.",
+    "account storage unavailable": "Le registre des comptes est indisponible.",
+    "accounts changed; reload and retry": "Les comptes ont changé. Actualisez la liste et réessayez.",
+    "too many sign-in attempts": "Trop de tentatives de connexion. Réessayez plus tard.",
+    "an administrator must initialize account storage": "Un administrateur doit initialiser le registre des comptes.",
+    "invalid email address": "L’adresse e-mail est invalide.",
+    "invalid roles": "Sélectionnez des rôles reconnus par le CMS.",
+    "account already exists": "Ce compte existe déjà.",
+    "account not found": "Ce compte est introuvable.",
+    "account limit reached": "La limite de comptes est atteinte.",
+    "at least one active administrator is required": "Au moins un administrateur doit rester actif.",
+    "password must have at least 12 characters and at most 256 bytes": "Le mot de passe doit comporter au moins 12 caractères et ne pas dépasser 256 octets.",
     "not found": "Introuvable.",
     "nothing to persist": "Rien à enregistrer.",
     "nothing to delete": "Rien à supprimer.",
@@ -429,6 +439,7 @@ const json = (body, status = 200, headers) => {
   const h = headers instanceof Headers
     ? headers
     : new Headers({ "content-type": "application/json; charset=utf-8", ...headers });
+  h.set("cache-control", "no-store");
   return new Response(JSON.stringify(body), { status, headers: h });
 };
 
@@ -709,6 +720,26 @@ function sized(buffer, policy) {
 
 /* ── the two routes ───────────────────────────────────────────────────────── */
 
+async function readBody(req, maxBytes) {
+  if (!req.body) return "";
+  const reader = req.body.getReader();
+  const decoder = new TextDecoder();
+  const chunks = [];
+  let bytes = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) return chunks.join("") + decoder.decode();
+      bytes += value.byteLength;
+      if (bytes > maxBytes) {
+        await reader.cancel().catch(() => {});
+        return null;
+      }
+      chunks.push(decoder.decode(value, { stream: true }));
+    }
+  } finally { reader.releaseLock(); }
+}
+
 export async function handle(req, env, deps = {}) {
   const fetchImpl = deps.fetch || globalThis.fetch;
   const now = deps.now || Date.now();
@@ -718,9 +749,16 @@ export async function handle(req, env, deps = {}) {
   if (req.method !== "POST") return fail(405, "POST only");
 
   const url = new URL(req.url);
-  const raw = await req.text();
-  if (Buffer.byteLength(raw) > policy.maxRequestBytes) return fail(413, say(policy.locale, "request too large"));
-  // `req.text()` replaces every byte it cannot decode with U+FFFD rather than
+  const pathname = url.pathname.replace(/\/$/, "");
+  if (!config.path.includes(pathname)) return fail(404, "CMS route not found");
+  const origin = req.headers.get("origin");
+  if (origin && origin !== url.origin) return fail(403, say(policy.locale, "invalid request origin"));
+  if (Number(req.headers.get("content-length")) > policy.maxRequestBytes) return fail(413, say(policy.locale, "request too large"));
+  let raw;
+  try { raw = await readBody(req, policy.maxRequestBytes); }
+  catch { return fail(400, say(policy.locale, "invalid JSON")); }
+  if (raw === null) return fail(413, say(policy.locale, "request too large"));
+  // TextDecoder replaces every byte it cannot decode with U+FFFD rather than
   // failing, so a client that posts Latin-1 gets its accents silently turned into
   // replacement characters and committed. Observed for real: a test harness sent
   // `Métro` as one byte and the site published `M<?>tro` with nothing reported.
@@ -728,11 +766,21 @@ export async function handle(req, env, deps = {}) {
 
   let body;
   try { body = JSON.parse(raw || "{}"); } catch { return fail(400, say(policy.locale, "invalid JSON")); }
+  if (!body || typeof body !== "object" || Array.isArray(body)) return fail(400, say(policy.locale, "invalid JSON"));
 
-  if (url.pathname.endsWith("/session")) return session(body, env, policy, secret, now, fetchImpl);
+  const managed = policy.accounts === "managed";
+  if (pathname === "/api/cms/session") {
+    try {
+      return await session(body, env, policy, secret, now, managed ? () => accountStore(env, fetchImpl, policy.accountBackend) : null);
+    } catch (error) {
+      if (error instanceof AccountError) return fail(error.status, say(policy.locale, error.message));
+      return fail(500, say(policy.locale, "bridge error"));
+    }
+  }
 
   const claims = verifySession(cookies(req)[COOKIE], secret, now);
   if (!claims) return fail(401, say(policy.locale, "not signed in"));
+  if (!managed && claims.version) return fail(401, say(policy.locale, "session expired"));
   // The sliding window keeps a working editor signed in; the ceiling means a
   // captured cookie dies on its own even if it is used every minute.
   if (now > (claims.iat || 0) + policy.maxSessionHours * 3600_000) return fail(401, say(policy.locale, "session expired"));
@@ -740,11 +788,33 @@ export async function handle(req, env, deps = {}) {
   // is the second lock, and our backend is the only client that sends it.
   if (req.headers.get(CSRF_HEADER) !== claims.csrf) return fail(403, say(policy.locale, "bad csrf token"));
 
+  let managedCount;
+  if (managed) {
+    try {
+      const store = accountStore(env, fetchImpl, policy.accountBackend);
+      const state = await store.read();
+      const account = state?.accounts.find(record => record.email === claims.sub && record.active);
+      if (!account?.version || account.version !== claims.version) return fail(401, say(policy.locale, "session expired"));
+      claims.roles = account.roles;
+      if (body.action === "accounts") {
+        const view = await manageAccounts(store, state, account, body.params, policy, now);
+        return json(view, 200, refresh(claims, secret, now, policy));
+      }
+      if (!canEdit(account, policy)) return fail(403, say(policy.locale, "this account has no editing role"));
+      managedCount = state.accounts.filter(record => record.active).length;
+    } catch (error) {
+      if (error instanceof AccountError) return fail(error.status, say(policy.locale, error.message));
+      return fail(500, say(policy.locale, "bridge error"));
+    }
+  } else if (body.action === "accounts") {
+    return fail(404, "account administration is disabled");
+  }
+
   const branch = policy.branch;
   const ctx = {
     gh: github(env, fetchImpl, (call, b) => quotaUsage(call, policy, b, now)),
     policy, roles: claims.roles || [], branch, repo: env.NTH_CMS_REPO, now,
-    config: envState(env, secret),
+    config: managed ? { ...envState(env, secret, managedCount), account_source: "managed" } : envState(env, secret),
   };
   // UN JETON QUI EXPIRE NE PRÉVIENT PAS
   // -----------------------------------
@@ -810,35 +880,44 @@ function refresh(claims, secret, now, policy) {
   return headers;
 }
 
-async function session(body, env, policy, secret, now, fetchImpl) {
+const canEdit = (account, policy) => !policy.requiredRoles.length || policy.requiredRoles.some(role => account.roles.includes(role));
+
+async function session(body, env, policy, secret, now, getStore) {
   if (body.action === "logout") {
     const headers = new Headers({ "content-type": "application/json; charset=utf-8" });
     headers.append("set-cookie", setCookie(COOKIE, "", 0));
     headers.append("set-cookie", setCookie(CSRF_COOKIE, "", 0, false));
-    return new Response(JSON.stringify({ ok: true }), { status: 200, headers });
+    return json({ ok: true }, 200, headers);
   }
   const { email, password } = body;
-  if (typeof email !== "string" || typeof password !== "string" || !email || !password) {
+  if (typeof email !== "string" || typeof password !== "string" || !email.trim() || !password
+      || (getStore && (email.length > 254 || Buffer.byteLength(password) > 256))) {
     return fail(400, say(policy.locale, "email and password are required"));
   }
+  const store = getStore?.();
+  if (store) await store.allowLogin(email.trim().toLowerCase());
+  const state = await store?.read();
   let accounts;
-  try { accounts = loadAccounts(env.NTH_CMS_ACCOUNTS); }
-  catch (e) { console.error(e.message); return fail(500, say(policy.locale, "bridge is not configured")); }
+  try { accounts = state ? state.accounts : loadAccounts(env.NTH_CMS_ACCOUNTS); }
+  catch { return fail(500, say(policy.locale, "bridge is not configured")); }
   if (!accounts.length) {
     console.error("NTH_CMS_ACCOUNTS holds no account; nobody can sign in");
     return fail(500, say(policy.locale, "bridge is not configured"));
   }
 
-  // ponytail: no brute-force throttle. A Netlify function instance is ephemeral,
-  // so an in-memory counter would reset under the load that would need it. scrypt
-  // at these parameters costs about a tenth of a second per attempt, which is the
-  // rate limit until there is a store to keep a counter in.
-  const account = authenticate(email, password, accounts);
+  let account = authenticate(email, password, accounts);
   if (!account) {
     console.log(JSON.stringify({ cms: "login-refused", who: String(email).slice(0, 80) }));
     return fail(401, say(policy.locale, "wrong email or password"));
   }
-  if (policy.requiredRoles.length && !policy.requiredRoles.some(r => account.roles.includes(r))) {
+  if (store && !state) {
+    if (!account.roles.includes("admin")) return fail(503, say(policy.locale, "an administrator must initialize account storage"));
+    await store.init(accounts);
+    const seeded = await store.read();
+    account = seeded?.accounts.find(record => record.email === account.email && record.active && record.password === account.password);
+    if (!account) return fail(401, say(policy.locale, "wrong email or password"));
+  }
+  if (!canEdit(account, policy) && !(store && account.roles.includes("admin"))) {
     console.log(JSON.stringify({ cms: "login-no-role", who: account.email, roles: account.roles }));
     return fail(403, say(policy.locale, "this account has no editing role"));
   }
@@ -848,12 +927,13 @@ async function session(body, env, policy, secret, now, fetchImpl) {
   const claims = {
     sub: account.email, email: account.email,
     roles: account.roles, csrf, iat: now, exp: now + ttl * 1000,
+    ...(store ? { version: account.version } : {}),
   };
   console.log(JSON.stringify({ cms: "login", who: claims.email, roles: claims.roles }));
   const headers = new Headers({ "content-type": "application/json; charset=utf-8" });
   headers.append("set-cookie", setCookie(COOKIE, signSession(claims, secret), ttl));
   headers.append("set-cookie", setCookie(CSRF_COOKIE, csrf, ttl, false));
-  return new Response(JSON.stringify({ email: claims.email, roles: claims.roles }), { status: 200, headers });
+  return json({ email: claims.email, roles: claims.roles }, 200, headers);
 }
 
 export default async req => handle(req, process.env);

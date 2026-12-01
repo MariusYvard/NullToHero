@@ -50,7 +50,7 @@ export function verdict(d) {
 
   say(d.env.session_secret, "NTH_CMS_SESSION_SECRET posée et assez longue");
   say(d.env.accounts !== null && d.env.accounts > 0,
-    d.env.accounts === null
+    d.env.account_source === "managed" ? `Le registre contient ${d.env.accounts} compte(s) actif(s)` : d.env.accounts === null
       ? "NTH_CMS_ACCOUNTS absente ou illisible"
       : `NTH_CMS_ACCOUNTS porte ${d.env.accounts} compte(s)`);
   say(d.env.github_token, "NTH_CMS_GITHUB_TOKEN posée");

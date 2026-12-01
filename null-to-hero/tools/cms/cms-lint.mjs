@@ -23,7 +23,7 @@ import { readFileSync, existsSync, readdirSync, statSync } from "node:fs";
 import { join, dirname, relative, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parse, YamlError } from "./yaml-lite.mjs";
-import { readContent, policyFrom } from "./cms-scaffold.mjs";
+import { readContent, policyFrom, deploymentFor } from "./cms-scaffold.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const IMAGE = [".jpg", ".jpeg", ".png", ".webp", ".avif", ".gif", ".svg"];
@@ -363,14 +363,14 @@ export const CHECKS = {
     }
   },
 
-  "CMS-27": ({ config, policy }, add) => {
+  "CMS-27": ({ config, policy, policyPath = "cms-policy.json" }, add) => {
     for (const [where, locale] of [["admin/config.yml", config.locale],
-                                   ["netlify/functions/cms-policy.json", policy.locale]]) {
+                                   [policyPath, policy.locale]]) {
       if (locale === undefined || LOCALES.has(locale)) continue;
       add(where, `locale ${JSON.stringify(locale)} is not one Decap ships, so the editor stays in English`);
     }
     if (config.locale !== undefined && policy.locale !== undefined && config.locale !== policy.locale) {
-      add("netlify/functions/cms-policy.json",
+      add(policyPath,
         `the editor speaks ${config.locale} and the bridge answers in ${policy.locale}`);
     }
   },
@@ -448,21 +448,28 @@ export function readProject(root) {
 
   const configText = read("admin/config.yml");
   if (configText === null) throw new Error("admin/config.yml is missing; run /siteasy entrust first");
-  const policyText = read("netlify/functions/cms-policy.json");
-  if (policyText === null) throw new Error("netlify/functions/cms-policy.json is missing");
+  const content = read("CONTENT.md");
+  const { host, policyPath } = deploymentFor(content ? readContent(content) : {});
+  const policyText = read(policyPath);
+  if (policyText === null) throw new Error(`${policyPath} is missing`);
+  const vercel = host === "vercel" ? read("vercel.json") : null;
+  const vercelHeaders = vercel && (JSON.parse(vercel).headers || []).map(rule => [
+    rule.source === "/admin/:path*" ? "/admin/*" : rule.source,
+    ...rule.headers.map(header => `  ${header.key}: ${header.value}`),
+  ].join("\n")).join("\n");
 
   return {
     config: parse(configText),
     policy: JSON.parse(policyText),
     rules: list(JSON.parse(policyText).rules),
-    content: read("CONTENT.md"),
-    headers: read("_headers"),
+    content, policyPath,
+    headers: host === "vercel" ? vercelHeaders : read("_headers"),
     adminHtml: read("admin/index.html"),
     attribution: read("ATTRIBUTION.md"),
     workflow: read(".github/workflows/publish-content.yml"),
     // Ce qui décrit le déploiement : la configuration de l'hébergeur, les
     // scripts du paquet, et les scripts de build posés à la racine.
-    build: [...files].filter(f => f === "netlify.toml" || f === "package.json"
+    build: [...files].filter(f => f === "netlify.toml" || f === "vercel.json" || f === "package.json"
         || (/^[^/]+\.(js|mjs|cjs|ts|toml|yml|yaml)$/.test(f) && f !== "nth-content.mjs"))
       .map(f => read(f) || "").join("\n"),
     files, dirs,

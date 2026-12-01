@@ -8,6 +8,7 @@
     <title>Edit this site</title>
     <link rel="stylesheet" href="./theme.css" />
     NTH_FAVICON
+    NTH_MANAGED_ACCOUNTS
   </head>
   <body>
     <!--
@@ -15,7 +16,7 @@
       at load time unless it is present, and a backend registered after init is
       never seen. nth-backend.js calls init() once it has registered.
     -->
-    <script>window.CMS_MANUAL_INIT = true;</script>
+    <script src="./nth-init.js"></script>
     <script src="./decap-cms-VERSION/decap-cms.js"></script>
     <script src="./nth-backend.js"></script>
   </body>

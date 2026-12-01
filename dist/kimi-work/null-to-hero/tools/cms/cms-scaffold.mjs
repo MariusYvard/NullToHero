@@ -90,6 +90,8 @@ export function contentTemplate(map, options = {}) {
     branch: options.branch || "content",
     production_branch: options.productionBranch || "main",
     site: options.site || "",
+    host: "netlify",
+    accounts: "managed",
     roles: ["editor", "manager"],
     theme: { ...DEFAULT_THEME },
     media,
@@ -169,11 +171,13 @@ export function policyFrom(declared) {
     publishWorkflow: "publish-content.yml",
     productionBranch: declared.production_branch || "main",
     requiredRoles: declared.roles,
+    ...(declared.accounts === "managed" ? { accounts: "managed" } : {}),
+    ...(declared.accounts === "managed" && declared.account_backend ? { accountBackend: declared.account_backend } : {}),
     sessionHours: 8,
     maxSessionHours: 24,
     writeQuota: declared.quota,
     maxFileBytes: 3145728,
-    maxRequestBytes: 5242880,
+    maxRequestBytes: declared.host === "vercel" ? 4_500_000 : 5242880,
     rules,
   };
 }
@@ -207,13 +211,102 @@ export function configFrom(declared) {
   };
 }
 
+const ADMIN_CSP = "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'";
+const ADMIN_HEADERS = [
+  { key: "Content-Security-Policy", value: ADMIN_CSP },
+  { key: "X-Robots-Tag", value: "noindex" },
+];
 const HEADERS_BLOCK = [
   "# Decap compiles its config with AJV and renders with Emotion, so the admin",
   "# page needs two exceptions the rest of the site must not have.",
   "/admin/*",
-  "  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'",
-  "  X-Robots-Tag: noindex",
+  ...ADMIN_HEADERS.map(header => `  ${header.key}: ${header.value}`),
 ].join("\n");
+
+export function deploymentFor(declared) {
+  const host = declared.host ?? "netlify";
+  if (!["netlify", "vercel", "cloudflare-pages", "node"].includes(host)) {
+    throw new Error("CONTENT.md: host must be netlify, vercel, cloudflare-pages or node");
+  }
+  if (declared.accounts !== undefined && !["env", "managed"].includes(declared.accounts)) {
+    throw new Error("CONTENT.md: accounts must be env or managed");
+  }
+  const accountBackend = declared.account_backend === undefined ? "supabase" : declared.account_backend;
+  if (!["supabase", "postgrest", "d1", "sqlite"].includes(accountBackend)) {
+    throw new Error("CONTENT.md: account_backend must be supabase, postgrest, d1 or sqlite");
+  }
+  if (declared.account_backend !== undefined && declared.accounts !== "managed") {
+    throw new Error("CONTENT.md: account_backend requires accounts: managed");
+  }
+  if ((accountBackend === "sqlite" && host !== "node") || (accountBackend === "d1" && host !== "cloudflare-pages")) {
+    throw new Error(`CONTENT.md: account_backend ${accountBackend} requires host: ${accountBackend === "sqlite" ? "node" : "cloudflare-pages"}`);
+  }
+  const directory = host === "netlify" ? "netlify/functions" : "nth-cms-server";
+  return { host, accountBackend, directory, policyPath: `${directory}/cms-policy.json` };
+}
+
+function postgrestSchema(sql) {
+  return sql.replace(/\r\n/g, "\n")
+    .replace("begin;", () => `begin;
+do $$ begin
+  if not exists (select from pg_catalog.pg_roles where rolname = 'nth_cms_runtime') then
+    create role nth_cms_runtime nologin;
+  end if;
+end $$;
+grant usage on schema public to nth_cms_runtime;`)
+    .replaceAll(", anon, authenticated", "")
+    .replaceAll("service_role", "nth_cms_runtime")
+    .replace("commit;", `${["account_state", "login_limit"].map(name => `drop policy if exists nth_cms_runtime_access on public.nth_cms_${name};
+create policy nth_cms_runtime_access on public.nth_cms_${name}
+  to nth_cms_runtime using (true) with check (true);`).join("\n")}
+commit;`);
+}
+
+function serverArtefacts(declared) {
+  const { host, accountBackend, directory, policyPath } = deploymentFor(declared);
+  const source = name => readFileSync(join(HERE, name), "utf8");
+  const bridge = source("bridge.mjs");
+  const files = [
+    { path: `${directory}/${host === "netlify" ? "cms" : "bridge"}.mjs`, body: host === "netlify"
+      ? bridge.replace('"./accounts-store.mjs"', '"../../nth-cms-server/accounts-store.mjs"') : bridge },
+    { path: "nth-cms-server/accounts-store.mjs", body: source("accounts-store.mjs") },
+    { path: "nth-cms-server/accounts-sql-backend.mjs", body: source("accounts-sql-backend.mjs") },
+    { path: "nth-cms-server/cms-account.mjs", body: source("cms-account.mjs") },
+    { path: "nth-cms-server/cms-diagnose.mjs", body: source("cms-diagnose.mjs") },
+    { path: policyPath, body: `${JSON.stringify(policyFrom(declared), null, 2)}\n` },
+  ];
+  if (host === "vercel") {
+    for (const suffix of ["", "/session"]) {
+      files.push({ path: `api/cms${suffix}.mjs`, body:
+        `import { handle } from "${suffix ? "../.." : ".."}/${directory}/bridge.mjs";\nexport default { fetch: request => handle(request, process.env) };\n` });
+    }
+    files.push({ path: "vercel.json", vercelHeaders: true,
+      body: `${JSON.stringify({ headers: [{ source: "/admin/:path*", headers: ADMIN_HEADERS }] }, null, 2)}\n` });
+  } else {
+    files.push({ path: "_headers", body: `${HEADERS_BLOCK}\n`, appendOnly: true });
+  }
+  if (host === "cloudflare-pages") {
+    for (const suffix of ["", "/session"]) {
+      files.push({ path: `functions/api/cms${suffix}.js`, body:
+        `import { handle } from "${suffix ? "../../.." : "../.."}/${directory}/bridge.mjs";\nexport const onRequest = ({ request, env }) => handle(request, env);\n` });
+    }
+  }
+  if (host === "node") files.push({ path: `${directory}/serve.mjs`, body: source("node-server.mjs") });
+  if (declared.accounts === "managed") {
+    if (accountBackend === "supabase") files.push({ path: "nth-cms-server/accounts-schema.sql", body: source("accounts-schema.sql") });
+    if (accountBackend === "postgrest") files.push({ path: "nth-cms-server/accounts-postgrest.sql", body: postgrestSchema(source("accounts-schema.sql")) });
+    if (accountBackend === "d1" || accountBackend === "sqlite") {
+      files.push({ path: "nth-cms-server/accounts-sqlite.sql", body: source("accounts-sqlite.sql") });
+    }
+    if (accountBackend === "sqlite") files.push({ path: "nth-cms-server/accounts-node-sqlite.mjs", body: source("accounts-node-sqlite.mjs") });
+    for (const name of ["index.html", "accounts.css", "accounts.js"]) {
+      const body = source(`account-admin-${name}`);
+      files.push({ path: `admin/accounts/${name}`, body: name === "index.html" && declared.locale === "fr"
+        ? body.replace('lang="en"', 'lang="fr"') : body });
+    }
+  }
+  return files;
+}
 
 // The branch names are the one thing the workflow cannot carry as a constant,
 // because they are this site's, and the copier inside it must stay byte for byte
@@ -227,7 +320,16 @@ export function workflowFor(declared) {
   if (production === content) throw new Error("CONTENT.md: the content branch and the production branch are the same");
   const yaml = readFileSync(join(HERE, "publish-content.yml"), "utf8")
     .split("NTH_PRODUCTION_BRANCH").join(production)
-    .split("NTH_CONTENT_BRANCH").join(content);
+    .split("NTH_CONTENT_BRANCH").join(content)
+    .replace("prod/netlify/functions/cms-policy.json", `prod/${deploymentFor(declared).policyPath}`)
+    + (declared.deploy_hook === true ? `
+      - name: Request hosting deployment
+        env:
+          NTH_CMS_DEPLOY_HOOK: \${{ secrets.NTH_CMS_DEPLOY_HOOK }}
+        run: |
+          test -n "$NTH_CMS_DEPLOY_HOOK"
+          curl --fail --silent --show-error --output /dev/null --max-time 30 --request POST "$NTH_CMS_DEPLOY_HOOK"
+` : "");
   if (declared.publish !== "manual") return yaml;
   // En publication manuelle, enregistrer ne met pas en ligne : le déclencheur
   // sur poussée disparaît et il ne reste que la mise en ligne demandée depuis
@@ -246,11 +348,81 @@ export function handoverFor(declared) {
   const site = declared.site || "<le site chez l'hébergeur>";
   const branch = declared.branch;
   const production = declared.production_branch || "main";
-  const roles = (declared.roles || ["editor"]).join(", ");
-  return (declared.locale === "fr" ? handoverFr : handoverEn)({ repo, site, branch, production, roles });
+  const roleList = declared.roles?.length ? declared.roles : ["editor"];
+  const roles = roleList.join(", ");
+  const managed = declared.accounts === "managed";
+  const seedRoles = [roleList[0], ...(managed && roleList[0] !== "admin" ? ["admin"] : [])].join(",");
+  const fr = declared.locale === "fr";
+  return (fr ? handoverFr : handoverEn)({ repo, site, branch, production, roles, seedRoles })
+    + hostingInstructions(declared, fr, managed);
 }
 
-const handoverFr = ({ repo, site, branch, production, roles }) => `# Mise en service de l'éditeur
+function hostingInstructions(declared, fr, managed) {
+  const { host, accountBackend, policyPath } = deploymentFor(declared);
+  const instructions = ({
+    netlify: fr ? "Publiez le dossier statique et déployez `netlify/functions/cms.mjs` avec les fonctions du projet."
+      : "Publish the static output and deploy `netlify/functions/cms.mjs` with the project functions.",
+    vercel: fr ? "Utilisez les Vercel Functions Node.js dans `api/`. Conservez les en-têtes `/admin/:path*` dans `vercel.json`."
+      : "Use the Vercel Node.js Functions in `api/`. Keep the `/admin/:path*` headers in `vercel.json`.",
+    "cloudflare-pages": fr ? "Utilisez un projet Cloudflare Pages avec les Pages Functions de `functions/` et la compatibilité Node.js activée. Copiez `_headers` dans le dossier de sortie statique. Utilisez le mode de déploiement qui compile les Functions."
+      : "Use a Cloudflare Pages project with Pages Functions from `functions/` and Node.js compatibility enabled. Copy `_headers` to the static output. Use a deployment mode that compiles Functions.",
+    node: fr ? "Servez le dossier statique sur HTTPS. Lancez `node nth-cms-server/serve.mjs` avec `NTH_CMS_ORIGIN` égal à l’origine HTTPS du site. Le proxy du site doit relayer `/api/cms` et `/api/cms/session` vers `127.0.0.1:8787`, préserver les en-têtes et appliquer les règles de `_headers` à l’éditeur."
+      : "Serve the static output over HTTPS. Run `node nth-cms-server/serve.mjs` with `NTH_CMS_ORIGIN` set to the site's HTTPS origin. Proxy `/api/cms` and `/api/cms/session` to `127.0.0.1:8787`, preserve headers, and apply the `_headers` rules to the editor.",
+  })[host];
+  const deploy = declared.deploy_hook === true
+    ? (fr ? "Configurez le secret GitHub Actions `NTH_CMS_DEPLOY_HOOK` avec une URL de déclenchement de la branche de production. Relancez le workflow si l’appel échoue après le commit."
+      : "Set the GitHub Actions secret `NTH_CMS_DEPLOY_HOOK` to a deploy hook for the production branch. Rerun the workflow if the hook fails after the commit.")
+    : (fr ? "Vérifiez que l’intégration Git de l’hébergeur redéploie après un commit de publication. Si elle l’ignore, activez `deploy_hook: true` et configurez le secret `NTH_CMS_DEPLOY_HOOK`."
+      : "Verify that the host's Git integration deploys a publishing commit. If it skips these commits, enable `deploy_hook: true` and configure the `NTH_CMS_DEPLOY_HOOK` secret.");
+  const files = fr ? "Déployez uniquement les fichiers publics du site et le dossier `admin/` comme actifs statiques. Gardez les sources serveur et les branches de brouillon hors de la publication."
+    : "Publish only the site's public files and `admin/` as static assets. Keep server sources and draft branches outside the published output.";
+  const accountInstructions = managed ? (fr ? `
+## Administration des comptes
+
+${storageInstructions(accountBackend, true)}
+
+Configurez aussi \`NTH_CMS_ACCOUNTS_SITE\`, un identifiant unique par site et environnement composé de lettres minuscules, chiffres et tirets.
+
+L’administrateur initial se connecte à \`/admin/accounts/\` pour importer une fois les comptes de \`NTH_CMS_ACCOUNTS\`. Vérifiez la liste, puis retirez la variable d’amorçage. Sauvegardez la base pour conserver les comptes et leur journal. Les anciens cookies nécessitent une nouvelle connexion après la migration.
+
+Le rôle \`admin\` donne accès à l’espace de gestion. Pour éditer le contenu, attribuez également un rôle d’édition. Le journal conserve les 100 dernières modifications. Les changements de rôles, désactivations, suppressions, réinitialisations et révocations invalident les sessions du compte concerné dès sa prochaine requête. Transmettez les mots de passe initiaux ou réinitialisés par un canal privé.
+` : `
+## Account administration
+
+${storageInstructions(accountBackend, false)}
+
+Also set \`NTH_CMS_ACCOUNTS_SITE\`, a unique identifier per site and environment using lowercase letters, digits and hyphens.
+
+The first administrator signs in at \`/admin/accounts/\` to import the accounts from \`NTH_CMS_ACCOUNTS\` once. Check the directory, then remove the seed variable. Back up the database to retain accounts and their audit history. Users must sign in again after migration.
+
+The \`admin\` role grants access to account administration. Assign an editing role as well for content access. The audit history keeps the latest 100 changes. Role changes, deactivation, deletion, password resets and revocation invalidate that account's sessions on its next request. Deliver initial and reset passwords through a private channel.
+`) : "";
+  return `\n## ${fr ? "Hébergement" : "Hosting"} · ${host}\n\n${instructions}\n\n${files}\n\n${deploy}\n\n${fr ? "Politique de publication" : "Publishing policy"} \`${policyPath}\`.\n${accountInstructions}`;
+}
+
+function storageInstructions(backend, fr) {
+  const instructions = {
+    supabase: [
+      "Appliquez `nth-cms-server/accounts-schema.sql` à un projet Supabase dédié. Configurez `NTH_CMS_ACCOUNTS_URL` avec l’URL de la Data API, suffixe `/rest/v1` compris, et `NTH_CMS_ACCOUNTS_TOKEN` avec la clé serveur du projet.",
+      "Apply `nth-cms-server/accounts-schema.sql` to a dedicated Supabase project. Set `NTH_CMS_ACCOUNTS_URL` to the Data API URL including `/rest/v1`, and set `NTH_CMS_ACCOUNTS_TOKEN` to the project's server key.",
+    ],
+    postgrest: [
+      "Appliquez `nth-cms-server/accounts-postgrest.sql` à un PostgreSQL dédié et exposez son schéma `public` avec PostgREST sur HTTPS. Autorisez le rôle de connexion de PostgREST à prendre le rôle `nth_cms_runtime` avec `GRANT nth_cms_runtime TO <authenticator>` et désactivez les accès anonymes. Configurez `NTH_CMS_ACCOUNTS_URL` avec l’URL racine de PostgREST et `NTH_CMS_ACCOUNTS_TOKEN` avec un JWT serveur signé portant le rôle `nth_cms_runtime`.",
+      "Apply `nth-cms-server/accounts-postgrest.sql` to a dedicated PostgreSQL database and expose its `public` schema through PostgREST over HTTPS. Grant `nth_cms_runtime` to the PostgREST authenticator with `GRANT nth_cms_runtime TO <authenticator>` and disable anonymous access. Set `NTH_CMS_ACCOUNTS_URL` to the PostgREST base URL and `NTH_CMS_ACCOUNTS_TOKEN` to a signed server JWT with role `nth_cms_runtime`.",
+    ],
+    d1: [
+      "Appliquez `nth-cms-server/accounts-sqlite.sql` à la base D1. Ajoutez la liaison D1 `NTH_CMS_ACCOUNTS_DB` au projet Cloudflare Pages dans chaque environnement concerné.",
+      "Apply `nth-cms-server/accounts-sqlite.sql` to the D1 database. Add a D1 binding named `NTH_CMS_ACCOUNTS_DB` to the Cloudflare Pages project in each environment that needs it.",
+    ],
+    sqlite: [
+      "Utilisez Node.js 22.18 ou ultérieur. Configurez `NTH_CMS_ACCOUNTS_FILE` avec un chemin absolu sur un volume privé persistant et accessible en écriture. Le serveur applique le schéma au démarrage. Utilisez un seul serveur sur ce volume et sauvegardez SQLite via son mécanisme de sauvegarde.",
+      "Use Node.js 22.18 or later. Set `NTH_CMS_ACCOUNTS_FILE` to an absolute path on a private, persistent, writable volume. The server applies the schema at startup. Run a single server on that volume and use SQLite-aware backups.",
+    ],
+  };
+  return instructions[backend][fr ? 0 : 1];
+}
+
+const handoverFr = ({ repo, site, branch, production, roles, seedRoles }) => `# Mise en service de l'éditeur
 
 Fichier compilé depuis CONTENT.md par cms-scaffold.mjs. Le modifier à la main
 n'a aucun effet : la prochaine compilation le réécrit.
@@ -271,7 +443,7 @@ Le pont n'écrit que dans \`${branch}\`, et le flux recopie de là vers
 Un compte par personne. Le mot de passe n'est écrit nulle part : ce qui sort est
 une dérivation, et la perdre oblige à en créer une autre.
 
-    node cms-account.mjs add adresse@exemple.fr --roles ${roles.split(", ")[0]}
+    node nth-cms-server/cms-account.mjs add adresse@exemple.fr --roles ${seedRoles}
 
 Les rôles reconnus par ce site : ${roles}. La sortie est un JSON, c'est la
 valeur de NTH_CMS_ACCOUNTS à l'étape 4.
@@ -313,14 +485,13 @@ les copies que l'aperçu affiche. Sans cet appel, le site publie ses accolades.
 
 ## 6. Vérifier ce qui est vérifiable
 
-    node cms-lint.mjs .
-    node cms-scaffold.mjs --check .
+Lancez \`/cms check\` depuis le projet avec NullToHero.
 
 Ces deux commandes lisent le dépôt, donc elles ne voient que ce qui y est écrit.
 Une fois le pont déployé, il répond sur le reste, depuis l'intérieur du contexte
 que l'hébergeur sert et avec le jeton en main :
 
-    node cms-diagnose.mjs ${site} <votre adresse>
+    node nth-cms-server/cms-diagnose.mjs ${site} <votre adresse>
 
 Il dit lesquelles des quatre variables sont posées ici, combien de comptes il
 lit, si le jeton lit le dépôt et s'il peut y écrire, si les deux branches
@@ -340,7 +511,7 @@ Ces trois points se constatent en essayant : ouvrir /admin/, se connecter,
 changer un mot, publier, et regarder le site.
 `;
 
-const handoverEn = ({ repo, site, branch, production, roles }) => `# Putting the editor into service
+const handoverEn = ({ repo, site, branch, production, roles, seedRoles }) => `# Putting the editor into service
 
 Compiled from CONTENT.md by cms-scaffold.mjs. Editing it by hand has no effect:
 the next compilation writes it again.
@@ -361,7 +532,7 @@ there onto \`${production}\`. The branch has to exist before the first sign-in.
 One account per person. The password is stored nowhere: what comes out is a
 derivation, and losing it means minting another.
 
-    node cms-account.mjs someone@example.com --roles ${roles.split(", ")[0]}
+    node nth-cms-server/cms-account.mjs add someone@example.com --roles ${seedRoles}
 
 Roles this site recognises: ${roles}. The output is JSON, and it is the value of
 NTH_CMS_ACCOUNTS in step 4.
@@ -402,14 +573,13 @@ preview displays. Without the call, the site publishes its braces.
 
 ## 6. Check what can be checked
 
-    node cms-lint.mjs .
-    node cms-scaffold.mjs --check .
+Run \`/cms check\` from this project with NullToHero.
 
 Both read the repository, so they see what is written there and nothing else.
 Once the bridge is deployed it answers for the rest, from inside the context the
 host serves and with the token in hand:
 
-    node cms-diagnose.mjs ${site} <your address>
+    node nth-cms-server/cms-diagnose.mjs ${site} <your address>
 
 It reports which of the four variables are set here, how many accounts it can
 read, whether the token reads the repository and whether it may write to it,
@@ -447,13 +617,14 @@ export function faviconBlock(url) {
 export function artefacts(declared) {
   const admin = readFileSync(join(HERE, "admin-index.html"), "utf8")
     .replace(/decap-cms-VERSION/g, `decap-cms-${BUNDLE_VERSION}`)
+    .replace(/ *NTH_MANAGED_ACCOUNTS\n/, declared.accounts === "managed" ? '    <meta name="nth-cms-managed-accounts" content="true" />\n' : "")
     .replace(/ *NTH_FAVICON\n/, faviconBlock(declared.favicon)
       ? `    ${faviconBlock(declared.favicon)}\n` : "");
   return [
-    { path: "netlify/functions/cms.mjs", body: readFileSync(join(HERE, "bridge.mjs"), "utf8") },
-    { path: "netlify/functions/cms-policy.json", body: `${JSON.stringify(policyFrom(declared), null, 2)}\n` },
+    ...serverArtefacts(declared),
     { path: ".github/workflows/publish-content.yml", body: workflowFor(declared) },
     { path: "admin/index.html", body: admin },
+    { path: "admin/nth-init.js", body: "window.CMS_MANUAL_INIT = true;\n" },
     { path: "admin/nth-backend.js", body: readFileSync(join(HERE, "nth-backend.js"), "utf8") },
     // The site's own build calls this once its pages are otherwise final: it
     // resolves the content tokens and writes the copies the editor previews.
@@ -462,7 +633,6 @@ export function artefacts(declared) {
     { path: "admin/theme.css", body: themeCss(declared.theme) },
     { path: "ATTRIBUTION.md", body: attribution() },
     { path: "CMS.md", body: handoverFor(declared) },
-    { path: "_headers", body: `${HEADERS_BLOCK}\n`, appendOnly: true },
   ];
 }
 
@@ -499,6 +669,21 @@ export function plan(root, declared) {
     // thing to do to a file we did not write.
     if (file.appendOnly) {
       out.push({ ...file, state: current.includes("/admin/*") ? "same" : "append-by-hand" });
+      continue;
+    }
+    if (file.vercelHeaders) {
+      const config = JSON.parse(current);
+      const headers = config.headers ?? [];
+      const existing = headers.find(entry => entry.source === "/admin/:path*");
+      const matched = existing?.headers || [];
+      const byKey = new Map(matched.map(header => [header.key.toLowerCase(), header]));
+      if (ADMIN_HEADERS.every(header => byKey.get(header.key.toLowerCase())?.value === header.value)) {
+        out.push({ ...file, state: "same" });
+        continue;
+      }
+      for (const header of ADMIN_HEADERS) byKey.set(header.key.toLowerCase(), header);
+      config.headers = [...headers.filter(entry => entry !== existing), { ...existing, source: "/admin/:path*", headers: [...byKey.values()] }];
+      out.push({ ...file, body: `${JSON.stringify(config, null, 2)}\n`, state: "drift" });
       continue;
     }
     out.push({ ...file, state: "drift" });
@@ -575,25 +760,35 @@ if (isCli()) {
   try { declared = readContent(readFileSync(contentPath, "utf8").replace(/\r\n/g, "\n")); }
   catch (e) { console.error(`CONTENT.md: ${e.message}`); process.exit(2); }
 
-  const steps = plan(root, declared);
+  let steps;
+  try { steps = plan(root, declared); }
+  catch (error) { console.error(error.message); process.exit(2); }
+  const check = flags.has("--check");
+  const force = !check && flags.has("--force");
+  const missing = steps.filter(s => s.state === "create");
   const drift = steps.filter(s => s.state === "drift");
   const manual = steps.filter(s => s.state === "append-by-hand");
 
-  if (!flags.has("--check")) {
-    for (const path of apply(root, steps, flags.has("--force"))) console.log(`  wrote  ${path}`);
+  if (check) {
+    for (const step of missing) console.log(`  MISSING ${step.path}`);
+  } else {
+    for (const path of apply(root, steps, force)) console.log(`  wrote  ${path}`);
   }
   for (const step of steps.filter(s => s.state === "same")) console.log(`  ok     ${step.path}`);
   for (const step of drift) {
-    console.log(`  DRIFT  ${step.path}${flags.has("--force") ? " (rewritten)" : ""}`);
+    console.log(`  DRIFT  ${step.path}${force ? " (rewritten)" : ""}`);
   }
   for (const step of manual) {
     console.log(`\n  ${step.path} exists and has no /admin/* section. Add this to it:\n`);
     console.log(step.body.split("\n").map(l => `      ${l}`).join("\n"));
   }
 
-  console.log("\n  Accounts are minted, not registered. For each person who may edit:\n");
-  console.log(`      node ${relative(root, join(HERE, "cms-account.mjs")) || "cms-account.mjs"} \\`);
-  console.log("        add owner@example.com --roles editor\n");
+  const managed = declared.accounts === "managed";
+  const roles = [...new Set([declared.roles?.[0] || "editor", ...(managed ? ["admin"] : [])])].join(",");
+  console.log(managed ? "\n  Create the initial administrator and follow CMS.md to enable /admin/accounts/.\n"
+    : "\n  Create one account per person who may edit.\n");
+  console.log("      node nth-cms-server/cms-account.mjs \\");
+  console.log(`        add owner@example.com --roles ${roles}\n`);
   console.log("  It prints one environment variable and one password, once.");
 
   const bundle = join(root, "admin", `decap-cms-${BUNDLE_VERSION}`, "decap-cms.js");
@@ -604,7 +799,7 @@ if (isCli()) {
     console.log("  so the admin page loads nothing from a CDN.");
   }
 
-  console.log(`\n${steps.filter(s => s.state === "create").length} written, ` +
+  console.log(`\n${missing.length} ${check ? "missing" : "written"}, ` +
     `${steps.filter(s => s.state === "same").length} already in place, ${drift.length} drifted.\n`);
-  process.exit(drift.length && !flags.has("--force") ? 1 : 0);
+  process.exit((!force && drift.length) || (check && (missing.length || manual.length)) ? 1 : 0);
 }

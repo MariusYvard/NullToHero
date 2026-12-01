@@ -29,7 +29,7 @@ and stylesheets they cannot reach, by construction rather than by convention.
 
 ## What the client gets, and what they cannot get
 
-The editor writes to one branch. A Netlify function stands between the browser
+The editor writes to one branch. The CMS bridge stands between the browser
 and GitHub, and it refuses any path outside a compiled allow-list, whatever the
 interface says. The token behind it is a fine-grained one without the `Workflows`
 permission, so `.github/workflows/` is out of reach because GitHub says so and not
@@ -46,7 +46,7 @@ An edit therefore changes a JSON value and nothing else.
 | `entrust [site]` | The whole chain, from a finished site to a repository ready to hand over | [references/entrust.md](references/entrust.md) |
 | `carve [site]` | The extraction alone: propose the fields, read them back, write nothing until asked | [references/carve.md](references/carve.md) |
 | `scaffold [site]` | Compile CONTENT.md into the editor, the bridge, the allow-list and the workflow | [references/entrust.md](references/entrust.md) + [references/architecture.md](references/architecture.md) |
-| `accounts [site]` | Mint, remove and list the accounts the bridge will accept | [references/operate.md](references/operate.md) |
+| `accounts [site]` | Bootstrap or manage accounts, roles, password resets, sessions and account history | [references/operate.md](references/operate.md) |
 | `check [site]` | `cms-lint` and `cms-scaffold --check` in one pass, then the deployed bridge's own diagnosis | [references/operate.md](references/operate.md) |
 | `handover [site]` | Regenerate CMS.md and read it with the person who will do the manual steps | [references/operate.md](references/operate.md) |
 
@@ -63,7 +63,7 @@ An edit therefore changes a JSON value and nothing else.
 ## The one file written by hand
 
 `CONTENT.md` declares what the owner may edit, the branch, the roles, the theme,
-the media folder and the language. Everything else is compiled from it: the
+the media folder, language, hosting adapter and account mode. Everything else is compiled from it: the
 editor's `config.yml`, the bridge's allow-list, the admin page, the workflow, the
 handover sheet. Two declarations of one fact drift. One declaration and a
 generator do not, and `cms-lint` fails when a compiled file disagrees with its
@@ -83,7 +83,7 @@ argument, and a token pasted into a conversation is a token in a transcript.
 
 ## Requirements
 
-`node` 18 or later for everything. `playwright` for the extraction, the same one
+Use Node.js 22 or later for the standalone server and Node.js 20 or later for the tools. `playwright` for the extraction, the same one
 the rendered rules use: without it, `carve` refuses rather than guessing. The
 editor bundle is vendored at an exact version by `vendor-decap.mjs`, so the admin
 page needs no external origin and its content security policy stays closed.

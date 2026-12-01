@@ -1,0 +1,239 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath, pathToFileURL } from "node:url";
+
+import { handle, signSession } from "../null-to-hero/tools/cms/bridge.mjs";
+import { accountStore } from "../null-to-hero/tools/cms/accounts-store.mjs";
+import { hashPassword } from "../null-to-hero/tools/cms/cms-account.mjs";
+import { cookiesFrom } from "../null-to-hero/tools/cms/cms-diagnose.mjs";
+import { apply, deploymentFor, plan, policyFrom } from "../null-to-hero/tools/cms/cms-scaffold.mjs";
+import { readProject } from "../null-to-hero/tools/cms/cms-lint.mjs";
+
+const PASSWORD = "test-only-cms-password";
+const NEW_PASSWORD = "test-only-cms-password-reset";
+const SECRET = "test-only-cms-session-secret".repeat(2);
+const OWNER = "owner@example.test";
+const EDITOR = "editor@example.test";
+const NOW = Date.parse("2026-11-30T10:00:00Z");
+const HASH = hashPassword(PASSWORD);
+const jarFrom = headers => Object.fromEntries(cookiesFrom(headers));
+const ENV = {
+  NTH_CMS_SESSION_SECRET: SECRET,
+  NTH_CMS_ACCOUNTS_URL: "https://database.example.test/rest/v1",
+  NTH_CMS_ACCOUNTS_TOKEN: "sb_secret_fixture",
+  NTH_CMS_ACCOUNTS_SITE: "fixture-test",
+  NTH_CMS_ACCOUNTS: JSON.stringify([
+    { email: OWNER, password: HASH, roles: ["admin", "editor"] },
+    { email: EDITOR, password: HASH, roles: ["editor"] },
+  ]),
+};
+const DEFINITION = {
+  accounts: "managed", locale: "fr", branch: "content", roles: ["editor", "manager"], quota: [],
+  media: { folder: "static/uploads", public: "/uploads", max_width: 1200, quality: 0.8 },
+  collections: [{ name: "copy", label: "Copy", file: "content/home.json", fields: [{ name: "title", widget: "string" }] }],
+};
+
+function fixture(backend = "supabase") {
+  let state = null;
+  let down = false;
+  let limited = false;
+  const fetch = async (url, options) => {
+    const target = new URL(url);
+    assert.equal(target.origin, "https://database.example.test");
+    assert.equal(options.headers.apikey, backend === "supabase" ? ENV.NTH_CMS_ACCOUNTS_TOKEN : undefined);
+    assert.equal(options.headers.authorization, backend === "postgrest" ? `Bearer ${ENV.NTH_CMS_ACCOUNTS_TOKEN}` : undefined);
+    if (down) return new Response(null, { status: 503 });
+    if (target.pathname.endsWith("/rpc/nth_cms_allow_login")) return Response.json(!limited);
+    if (options.method === "GET") return Response.json(state ? [state] : []);
+    const payload = JSON.parse(options.body);
+    if (options.method === "POST") {
+      assert.equal(options.headers.prefer, "resolution=ignore-duplicates,return=representation");
+      state ||= payload;
+    }
+    if (options.method === "PATCH") {
+      if (target.searchParams.get("revision") !== `eq.${state?.revision}`) return Response.json([]);
+      state = { ...state, ...payload };
+    }
+    return Response.json([state]);
+  };
+  const policy = policyFrom({ ...DEFINITION, account_backend: backend });
+  const call = (path, body, jar = {}, headers = {}, env = ENV) => handle(new Request(`https://cms.example.test/api/cms${path}`, {
+    method: "POST", body: JSON.stringify(body), headers: {
+      cookie: Object.entries(jar).map(([name, value]) => `${name}=${value}`).join("; "),
+      "x-nth-csrf": jar["__Host-nth_cms_csrf"] || "", ...headers,
+    },
+  }), env, { fetch, policy, now: NOW });
+  const login = (email, password = PASSWORD, env) => call("/session", { email, password }, {}, {}, env);
+  const manage = (jar, operation, params = {}, headers) => call("", { action: "accounts", params: { operation, ...params } }, jar, headers);
+  return { login, manage, call, down: () => { down = true; }, limit: () => { limited = true; } };
+}
+
+test("managed accounts migrate existing records and revoke access across sessions", async () => {
+  const { login, manage, call } = fixture();
+  assert.equal((await login(EDITOR)).status, 503);
+  const initial = await login(OWNER);
+  assert.equal(initial.status, 200);
+  assert.equal(initial.headers.get("cache-control"), "no-store");
+  const owner = jarFrom(initial.headers);
+  const editor = jarFrom((await login(EDITOR, PASSWORD, { ...ENV, NTH_CMS_ACCOUNTS: undefined })).headers);
+  assert.equal((await manage(editor, "list")).status, 403);
+  assert.equal((await manage(owner, "list", {}, { "x-nth-csrf": "missing" })).status, 403);
+  assert.equal((await manage(owner, "list", {}, { origin: "https://other.example.test" })).status, 403);
+  const listing = await (await manage(owner, "list")).json();
+  assert.deepEqual(Object.keys(listing.accounts[0]).sort(), ["active", "email", "roles"]);
+  assert.equal(listing.accounts.length, 2);
+  assert.equal((await manage(owner, "disable", { email: OWNER })).status, 409);
+  assert.equal((await manage(owner, "roles", { email: OWNER, roles: ["editor"] })).status, 409);
+
+  const reviewer = "reviewer@example.test";
+  assert.equal((await manage(owner, "create", { email: reviewer, roles: ["bogus"], password: PASSWORD })).status, 422);
+  assert.equal((await manage(owner, "create", { email: reviewer, roles: ["manager"], password: PASSWORD })).status, 200);
+  const reviewerCookie = jarFrom((await login(reviewer)).headers);
+  const reset = await manage(owner, "reset", { email: reviewer, password: NEW_PASSWORD });
+  assert.equal(reset.status, 200);
+  const audit = await reset.text();
+  assert.match(audit, /"operation":"reset"/);
+  assert.ok(!audit.includes(NEW_PASSWORD) && !audit.includes("scrypt$"));
+  assert.equal((await call("", { action: "getDeployPreview" }, reviewerCookie)).status, 401);
+  assert.equal((await login(reviewer)).status, 401);
+  const updatedCookie = jarFrom((await login(reviewer, NEW_PASSWORD)).headers);
+  assert.equal((await manage(owner, "roles", { email: reviewer, roles: ["admin"] })).status, 200);
+  assert.equal((await call("", { action: "getDeployPreview" }, updatedCookie)).status, 401);
+  const adminOnly = jarFrom((await login(reviewer, NEW_PASSWORD)).headers);
+  assert.equal((await manage(adminOnly, "list")).status, 200);
+  assert.equal((await call("", { action: "getDeployPreview" }, adminOnly)).status, 403);
+  assert.equal((await manage(owner, "disable", { email: reviewer })).status, 200);
+  assert.equal((await login(reviewer, NEW_PASSWORD)).status, 401);
+  assert.equal((await manage(owner, "enable", { email: reviewer })).status, 200);
+  assert.equal((await manage(adminOnly, "list")).status, 401);
+  const reenabled = jarFrom((await login(reviewer, NEW_PASSWORD)).headers);
+  assert.equal((await manage(owner, "revoke", { email: reviewer })).status, 200);
+  assert.equal((await manage(reenabled, "list")).status, 401);
+  assert.equal((await manage(owner, "remove", { email: reviewer })).status, 200);
+  assert.equal((await login(reviewer, NEW_PASSWORD)).status, 401);
+});
+
+test("managed requests fail closed and simultaneous updates cannot overwrite each other", async () => {
+  const { login, manage, down, limit, call } = fixture();
+  const owner = jarFrom((await login(OWNER)).headers);
+  const oldClaims = { sub: OWNER, email: OWNER, roles: ["admin"], csrf: "c", iat: NOW, exp: NOW + 60_000 };
+  const stale = { "__Host-nth_cms": signSession(oldClaims, SECRET), "__Host-nth_cms_csrf": "c" };
+  assert.equal((await manage(stale, "list")).status, 401);
+  const results = await Promise.all([
+    manage(owner, "roles", { email: EDITOR, roles: ["manager"] }),
+    manage(owner, "disable", { email: EDITOR }),
+  ]);
+  assert.deepEqual(results.map(response => response.status).sort(), [200, 409]);
+  limit();
+  assert.equal((await login(OWNER)).status, 429);
+  down();
+  assert.equal((await manage(owner, "list")).status, 503);
+  assert.equal((await login(OWNER)).status, 503);
+  assert.equal((await call("/other", {})).status, 404);
+});
+
+test("PostgREST works with bearer authentication and no Supabase API key", async () => {
+  const { login, manage } = fixture("postgrest");
+  const session = await login(OWNER);
+  assert.equal(session.status, 200);
+  const directory = await manage(jarFrom(session.headers), "list");
+  assert.equal(directory.status, 200);
+  assert.equal((await directory.json()).accounts.length, 2);
+});
+
+test("SQLite preserves registry state, rejects stale revisions and throttles per namespace", async t => {
+  const sqlite = await import("node:sqlite").catch(() => null);
+  if (!sqlite) { t.skip("node:sqlite is unavailable in this Node.js version"); return; }
+  const db = new sqlite.DatabaseSync(":memory:");
+  t.after(() => db.close());
+  db.exec(readFileSync(new URL("../null-to-hero/tools/cms/accounts-sqlite.sql", import.meta.url), "utf8"));
+  const store = accountStore({ ...ENV, NTH_CMS_ACCOUNTS_DB: db }, null, "sqlite");
+  const other = accountStore({ ...ENV, NTH_CMS_ACCOUNTS_DB: db, NTH_CMS_ACCOUNTS_SITE: "other-site" }, null, "sqlite");
+  assert.equal(await store.read(), null);
+  await store.init(JSON.parse(ENV.NTH_CMS_ACCOUNTS));
+  const original = await store.read();
+  await store.init(JSON.parse(ENV.NTH_CMS_ACCOUNTS));
+  assert.equal((await store.read()).revision, original.revision);
+  await store.save(original, original.accounts, [{ operation: "test" }]);
+  await assert.rejects(store.save(original, original.accounts, []), { status: 409 });
+  assert.deepEqual((await store.read()).audit, [{ operation: "test" }]);
+  assert.equal(await other.read(), null);
+  for (let i = 0; i < 12; i++) await store.allowLogin(OWNER);
+  await assert.rejects(store.allowLogin(OWNER), { status: 429 });
+  await other.allowLogin(OWNER);
+  assert.throws(() => accountStore(ENV, null, "d1"), { status: 503 });
+});
+
+test("scaffold selects the correct account schema, runtime wiring and handover", () => {
+  for (const [host, account_backend, path, setup] of [
+    ["netlify", "postgrest", "accounts-postgrest.sql", "nth_cms_runtime"],
+    ["cloudflare-pages", "d1", "accounts-sqlite.sql", "NTH_CMS_ACCOUNTS_DB"],
+    ["node", "sqlite", "accounts-sqlite.sql", "NTH_CMS_ACCOUNTS_FILE"],
+  ]) {
+    const config = { ...DEFINITION, host, account_backend };
+    const files = plan(tmpdir(), config);
+    const schema = files.find(file => file.path === `nth-cms-server/${path}`);
+    assert.ok(schema);
+    if (account_backend === "postgrest") assert.match(schema.body, /do \$\$ begin[\s\S]+end \$\$;/);
+    assert.ok(!files.some(file => file.path === "nth-cms-server/accounts-schema.sql"));
+    assert.equal(policyFrom(config).accountBackend, account_backend);
+    assert.ok(files.find(file => file.path === "CMS.md").body.includes(setup));
+  }
+  assert.throws(() => deploymentFor({ ...DEFINITION, host: "vercel", account_backend: "sqlite" }), /requires host: node/);
+  assert.throws(() => deploymentFor({ ...DEFINITION, host: "node", accounts: "env", account_backend: "sqlite" }), /requires accounts: managed/);
+});
+
+test("scaffold compiles the matching API, policy and headers for each host", async t => {
+  for (const host of ["netlify", "vercel", "cloudflare-pages", "node"]) {
+    await t.test(host, async t => {
+      const root = mkdtempSync(join(tmpdir(), "nth-cms-portable-"));
+      t.after(() => rmSync(root, { recursive: true, force: true }));
+      const declared = { ...DEFINITION, host, deploy_hook: host === "vercel" };
+      // Use the real YAML serializer so the project lint follows the same entry point.
+      const { stringify } = await import("../null-to-hero/tools/cms/yaml-lite.mjs");
+      writeFileSync(join(root, "CONTENT.md"), `# Content\n\n\`\`\`yaml\n${stringify(declared)}\n\`\`\`\n`);
+      if (host === "vercel") writeFileSync(join(root, "vercel.json"), JSON.stringify({ outputDirectory: "out", buildCommand: "node nth-content.mjs" }));
+      const files = plan(root, declared);
+      apply(root, files, true);
+      assert.ok(plan(root, declared).every(file => file.state === "same"));
+      const project = readProject(root);
+      assert.equal(project.policyPath, deploymentFor(declared).policyPath);
+      assert.equal(project.policy.accounts, "managed");
+      assert.match(project.headers, /Content-Security-Policy/);
+      assert.ok(project.workflow.includes(`--policy prod/${project.policyPath}`));
+      assert.match(readFileSync(join(root, "admin/accounts/index.html"), "utf8"), /lang="fr"/);
+      const probe = new Request("https://cms.example.test/api/cms", { method: "POST", body: "{}" });
+      const module = path => import(pathToFileURL(join(root, path)));
+      if (host === "cloudflare-pages") {
+        const index = await module("functions/api/cms.js");
+        const session = await module("functions/api/cms/session.js");
+        assert.equal((await index.onRequest({ request: probe, env: ENV })).status, 401);
+        assert.equal((await session.onRequest({ request: new Request(`${probe.url}/session`, { method: "POST", body: "{}" }), env: ENV })).status, 400);
+      }
+      if (host === "netlify") {
+        const bridge = await module("netlify/functions/cms.mjs");
+        assert.deepEqual(bridge.config.path, ["/api/cms", "/api/cms/session"]);
+        assert.equal((await bridge.handle(probe, ENV)).status, 401);
+      }
+      if (host === "vercel") {
+        const config = JSON.parse(readFileSync(join(root, "vercel.json"), "utf8"));
+        assert.equal(config.outputDirectory, "out");
+        assert.match(project.workflow, /secrets\.NTH_CMS_DEPLOY_HOOK/);
+        assert.equal(typeof (await module("api/cms.mjs")).default.fetch, "function");
+        assert.equal(typeof (await module("api/cms/session.mjs")).default.fetch, "function");
+      }
+      if (host === "node") assert.equal(typeof (await module("nth-cms-server/bridge.mjs")).handle, "function");
+      if (host === "cloudflare-pages") {
+        rmSync(join(root, "functions/api/cms/session.js"));
+        const scaffold = new URL("../null-to-hero/tools/cms/cms-scaffold.mjs", import.meta.url);
+        const check = spawnSync(process.execPath, [fileURLToPath(scaffold), "--check", root], { encoding: "utf8" });
+        assert.equal(check.status, 1);
+        assert.match(check.stdout, /MISSING functions\/api\/cms\/session\.js/);
+      }
+    });
+  }
+});

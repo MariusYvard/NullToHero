@@ -483,7 +483,7 @@ The last step of a project, and the one nobody ships. The site is finished, the 
 | `entrust [site]` | The whole chain, from a finished site to a repository ready to hand over |
 | `carve [site]` | The extraction alone: propose the fields, read them back, write nothing until asked |
 | `scaffold [site]` | Compile CONTENT.md into the editor, the bridge, the allow-list and the publish workflow |
-| `accounts [site]` | Mint, remove and list the accounts the bridge will accept |
+| `accounts [site]` | Set up site accounts and manage roles, passwords and sessions |
 | `check [site]` | `cms-lint` and `cms-scaffold --check` in one pass, then the deployed bridge's own diagnosis |
 | `handover [site]` | Regenerate CMS.md and read it with the person who will do the manual steps |
 
@@ -495,7 +495,9 @@ What makes it safe to point at a client's repository is not the interface, which
 
 One file is written by hand, `CONTENT.md`: what the owner may edit, the branch, the roles, the theme, the language. Everything else is compiled from it, and `cms-lint` runs 29 checks that fail when a compiled file and its source disagree. What no check can establish from a repository, the rights a token actually carries, whether the host deploys the branch you think, is listed at the end of the generated `CMS.md` instead of being left for someone to discover in production. Once the bridge is deployed it answers most of that itself: `cms-diagnose.mjs` signs in and reports, in booleans and never in values, which variables are set on the context being served, whether the token can write, whether both branches exist, and when the token expires. Three weeks before that date the bridge starts saying so in the host's log, because a token that expires stops writing on a Tuesday without warning anybody.
 
-This chain assumes **Netlify**. `cms-scaffold` writes the bridge to `netlify/functions/cms.mjs`, the headers to `_headers`, and reads the build command from `netlify.toml`; the quota exists because Netlify bills build minutes. Nothing in the bridge itself is Netlify-specific, it is one request handler over the standard `Request` and `Response`, so another host that runs functions from a repository would need the three files renamed and its own way of setting environment variables. That port has not been done, and this README will not claim it has.
+Choose `host: netlify`, `host: vercel`, `host: cloudflare-pages` or `host: node` in `CONTENT.md`. The scaffold generates the matching adapter and deployment instructions while GitHub remains the content store. The standalone Node.js option runs behind the site's HTTPS reverse proxy.
+
+Set `accounts: managed` to add `/admin/accounts/`. Choose `account_backend: supabase`, `postgrest` (your own PostgreSQL), `d1` (Cloudflare Pages) or `sqlite` (standalone Node.js). Administrators can create, suspend, reactivate and delete accounts, grant roles, reset passwords and revoke sessions. The console shows the last 100 account changes. Older sites can keep their environment-based account list. The generated `CMS.md` gives the setup steps.
 
 Measured on a real 33-page site: 712 fields extracted, and 32 of the 33 pages come back byte for byte identical after the extraction is filled back in. The one that does not holds a doubled space, and the tool names the page rather than staying quiet.
 

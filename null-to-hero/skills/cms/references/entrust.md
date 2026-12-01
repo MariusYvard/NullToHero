@@ -41,7 +41,7 @@ media folder, the theme, the language, the production branch and the repository.
 `cms-scaffold.mjs init` writes a first draft from what the site already has, and
 that draft is a starting point rather than an answer.
 
-Two declarations worth thinking about rather than accepting:
+Choose these settings according to the site:
 
 - `branch` is where the bridge writes, and it must not be the branch the host
   deploys. The workflow copies from one to the other.
@@ -49,6 +49,23 @@ Two declarations worth thinking about rather than accepting:
   default and the right one for a small site. `manual` adds a review step and a
   button, and it needs the token to carry Actions write, which is a different
   permission from Workflows and must not be confused with it.
+- `host` selects `netlify`, `vercel`, `cloudflare-pages` or `node`. Existing
+  declarations without this key still compile to Netlify.
+- `accounts: managed` adds `/admin/accounts/` and the schema for the selected backend.
+  Existing declarations without this key continue to read `NTH_CMS_ACCOUNTS`,
+  as do sites that explicitly select `accounts: env`.
+- `deploy_hook: true` calls the hosting deployment hook after publication. Set the
+  GitHub Actions secret `NTH_CMS_DEPLOY_HOOK` to the hook for the production branch.
+
+| `account_backend` | Compatible `host` values | Storage |
+|---|---|---|
+| `supabase` (default for existing managed configurations) | All four | PostgreSQL via the Supabase Data API |
+| `postgrest` | All four | Your PostgreSQL database exposed by PostgREST over HTTPS |
+| `d1` | `cloudflare-pages` | Cloudflare D1 binding on the Pages project |
+| `sqlite` | `node` | SQLite file on a private persistent volume, Node.js 22.18+ |
+
+Set `account_backend` explicitly for a new handover. The generated `CMS.md` gives
+the migration file, environment variables or binding for that selection.
 
 ## 4. Write
 
@@ -69,7 +86,7 @@ values and compared with the original, and any page that does not come back
 identical is named. A doubled space that HTML collapses anyway is the usual
 cause; anything else deserves a look before continuing.
 
-The second compiles CONTENT.md into eleven artefacts and refuses to overwrite one
+The second compiles CONTENT.md into the site's CMS artefacts and refuses to overwrite one
 that already exists and differs. That refusal is the feature: a generator that
 overwrites is a generator that eats the fix somebody made at two in the morning.
 Use `--check` to compare only, `--force` to rewrite what has drifted.
@@ -93,14 +110,24 @@ with none, it becomes the build command.
 
 ## 6. Hand over
 
-    node "${CLAUDE_PLUGIN_ROOT}/tools/cms/cms-account.mjs" add someone@example.com --roles editor
+    node "${CLAUDE_PLUGIN_ROOT}/tools/cms/cms-account.mjs" add someone@example.com --roles admin,editor
     node "${CLAUDE_PLUGIN_ROOT}/tools/cms/cms-lint.mjs" .
 
-`CMS.md`, compiled at step 4, carries the manual steps with this site's real
-values: the branch to push, the token's exact permissions, the four environment
-variables, the build call, and a closing section naming what no check can
-establish from a repository. Read it with the person who will do those steps
-rather than sending it to them.
+Use `admin,editor` for the initial managed account if `editor` is an editing
+role in the site. For environment accounts, use the editing roles declared by
+the site. `CMS.md` gives the setup and verification steps for the chosen host.
+
+To migrate a site, keep the repository, branches, account database and session
+secret consistent for the same site. Generate into a clean checkout, review the
+diff, then retire the old host's adapter before switching traffic. Keep the API
+and `/admin/` on the same origin. Publish a public build directory that includes
+`admin/` and excludes server files. Test login, image upload, save and publication
+from the host's production branch configuration before switching the domain.
+
+For Cloudflare Pages, use a compatibility date with `node:crypto` support and
+check the Functions CPU budget for scrypt login and password changes. For test
+deployments, use a separate account namespace and a separate content repository
+or scoped test token. Keep production server secrets out of preview builds.
 
 ## What to tell the owner
 

@@ -30,10 +30,20 @@ disagree.
 
 ## The bridge
 
-A Netlify function. It holds the session, checks a CSRF header the stock proxy
-backend cannot send, enforces the allow-list, the quota and the file size caps,
-and speaks to GitHub with the token. Every refusal is server side. The interface
-is a convenience, never a boundary.
+One `handle(Request, env)` implementation serves `/api/cms` and `/api/cms/session`.
+The scaffold generates adapters for Netlify Functions, Vercel Functions (Node.js),
+Cloudflare Pages Functions (Node.js compatibility), and a standalone Node.js API
+for a same-origin HTTPS reverse proxy. The bridge validates the session and CSRF
+header, enforces the allow-list and quotas, and keeps the GitHub token server-side.
+GitHub remains the content store and GitHub Actions publishes allow-listed paths.
+
+Managed accounts use Supabase, independent PostgreSQL via PostgREST, Cloudflare
+D1 or SQLite on a standalone Node.js server. The bridge reads current state from
+the primary store. Each site and environment has its own account state. An atomic revision check prevents two
+administrators from overwriting each other's changes and commits the audit entry
+with the change. Every managed API request reads current roles and checks the
+account's session version. A new version revokes the account's previous cookies.
+Environment-based accounts remain available for existing sites and smaller setups.
 
 ## The editor
 

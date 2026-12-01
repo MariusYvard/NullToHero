@@ -11,20 +11,34 @@ description: >
 
 ## Accounts
 
-    node "${NTH_ROOT}/tools/cms/cms-account.mjs" add owner@example.com --roles editor
+For `accounts: managed`, prepare the selected storage backend as described in
+the generated `CMS.md` and create the first account with `admin` plus an editing
+role if needed.
 
-One command per person, and that is the whole registry: these accounts are the
-only ones that exist. With an identity provider behind the bridge, whether a
-stranger can sign in would depend on someone having switched registration to
-invite only in a console nobody here controls, and a missed switch is silent.
+    node "${NTH_ROOT}/tools/cms/cms-account.mjs" add owner@example.com --roles admin,editor
 
-What comes out is a scrypt derivation with its parameters and its salt, plus a
-password printed once. The password is never written anywhere and never passed as
-a command-line argument. Losing the derivation means minting a new one; there is
-no way back from it, and that is the property being paid for.
+On migration use the existing account JSON and give one existing account `admin`
+before the import. Signing in at `/admin/accounts/` with that account imports the
+initial registry. Once verified, remove the seed variable. The console provisions
+accounts, changes their roles, resets passwords, suspends or reactivates accounts,
+deletes accounts, and revokes their sessions. It keeps the last 100 changes with
+the administrator, account and time. Keep another administrator for recovery.
 
-Roles are declared in `CONTENT.md` and enforced by the bridge, per allow-list
-rule. A path whose rule names no role is open to any signed-in account.
+Roles in `CONTENT.md` govern editing and individual paths. The reserved `admin`
+role governs account administration. The last active administrator cannot be
+disabled, deleted or demoted. Login attempts are limited per address and site.
+
+For `accounts: env`, mint or update the account JSON with `cms-account.mjs` and
+redeploy its environment value. Use standard input for a chosen password. To invalidate these legacy cookies immediately, rotate
+the session secret as well.
+
+When moving an existing managed site to a different backend, pause account
+changes, provision the new schema, and transfer that site's private registry row
+(`site`, `revision`, `accounts`, `audit`). The registry contains password hashes.
+Keep it in a private backup or server-side database transfer. PostgreSQL uses
+JSONB and D1/SQLite use JSON text for `accounts` and `audit`. The login counters
+are temporary. Clear any old bootstrap variable, rotate the session secret and
+verify an administrator can sign in before directing traffic to the new backend.
 
 ## Checks
 
@@ -77,10 +91,7 @@ The order matters, and it is the opposite of the intuitive one:
    else, and above all not `Workflows`.
 2. Set `NTH_CMS_GITHUB_TOKEN` to the new value on the host, on the deploy context
    that is actually served.
-3. Redeploy. A Netlify function reads its variables at cold start, so a variable
-   changed without a deploy reaches only the instances that start afterwards, and
-   the editor keeps working through the old token until the last warm instance
-   dies.
+3. Deploy the new server configuration in the intended hosting environment.
 4. Run `cms-diagnose.mjs` and read the new expiry date. Until it moves, the
    change has not landed.
 5. Revoke the old token in GitHub, once, and not before step 4.
@@ -111,7 +122,7 @@ history on the content branch, so a restore is a commit rather than a deletion.
 | Symptom | First thing to look at |
 |---|---|
 | Anything at all, before guessing | `cms-diagnose.mjs`, which answers from inside the deployment rather than from the repository |
-| The sign-in refuses a password that used to work | `NTH_CMS_ACCOUNTS` on the host, and whether the deploy context is the one being served |
+| The sign-in refuses a password that used to work | Account state in `/admin/accounts/`, or `NTH_CMS_ACCOUNTS` in legacy mode |
 | Saving reports a refusal | The allow-list: the path is outside `cms-policy.json`, whatever the interface offered |
 | Saving reported nothing for months and now refuses everything | The token's expiry date, which the log has been naming for three weeks |
 | Saving works, the site does not change | The workflow, and whether the host deploys the production branch |

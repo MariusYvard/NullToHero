@@ -1787,7 +1787,9 @@
               ? h("p", { className: "nth-error", role: "alert" }, this.state.error)
               : null,
             h("button", { type: "submit", disabled: this.state.busy, "aria-busy": this.state.busy },
-              this.state.busy ? w.signingIn : w.signIn)));
+              this.state.busy ? w.signingIn : w.signIn),
+            typeof document !== "undefined" && document.querySelector('meta[name="nth-cms-managed-accounts"]')
+              ? h("a", { href: "/admin/accounts/" }, this.locale() === "fr" ? "Gérer les comptes" : "Manage accounts") : null));
       },
     });
   }
