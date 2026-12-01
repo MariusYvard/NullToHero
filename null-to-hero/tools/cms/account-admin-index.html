@@ -11,49 +11,62 @@
 </head>
 <body>
   <main>
-    <header>
-      <a href="../" id="editor-link" data-label="editor">Content editor</a>
-      <button id="logout" type="button" hidden data-label="logout">Sign out</button>
-    </header>
-    <h1 data-label="title">CMS accounts</h1>
-    <p id="status" role="status" aria-live="polite"></p>
-    <form id="login" hidden>
-      <label><span data-label="email">Email</span><input name="email" type="email" required maxlength="254" autocomplete="username"></label>
-      <label><span data-label="password">Password</span><input name="password" type="password" required autocomplete="current-password"></label>
-      <button data-label="login">Sign in</button>
-    </form>
-    <section id="workspace" hidden>
-      <div id="site-picker" hidden>
-        <label for="site" data-label="site">Site</label>
-        <select id="site"></select>
-      </div>
-      <div class="toolbar">
-        <h2 data-label="directory">Accounts</h2>
-        <button id="refresh" type="button" data-label="refresh">Refresh</button>
-      </div>
-      <div id="accounts" class="accounts"></div>
-      <form id="create">
-        <h2 data-label="create">Create an account</h2>
-        <label><span data-label="email">Email</span><input name="email" type="email" required maxlength="254" autocomplete="off"></label>
-        <label><span data-label="newPassword">New password (12 characters or more)</span><input name="password" type="password" minlength="12" maxlength="256" required autocomplete="new-password"></label>
-        <fieldset id="create-roles"><legend data-label="roles">Roles</legend></fieldset>
-        <button data-label="createButton">Create account</button>
+    <aside class="agency-rail" aria-label="NullToHero">
+      <a class="agency-brand" href="/" aria-label="NullToHero"><span>Null<span class="brand-accent">To</span>Hero</span></a>
+      <nav id="agency-nav" aria-label="Console" hidden>
+        <a href="#site-picker" data-label="sites">Sites</a>
+        <a href="#accounts-panel" data-label="directory">Accounts</a>
+        <a href="#audit-panel" data-label="auditNav">Audit log</a>
+      </nav>
+    </aside>
+    <div class="agency-main">
+      <header class="console-header">
+        <a href="../" id="editor-link" data-label="editor">Content editor</a>
+        <span id="agency-actor" hidden></span>
+        <button id="logout" type="button" hidden data-label="logout">Sign out</button>
+      </header>
+      <h1 data-label="title">CMS accounts</h1>
+      <p id="status" role="status" aria-live="polite"></p>
+      <form id="login" hidden>
+        <label><span data-label="email">Email</span><input name="email" type="email" required maxlength="254" autocomplete="username"></label>
+        <label><span data-label="password">Password</span><input name="password" type="password" required autocomplete="current-password"></label>
+        <button data-label="login">Sign in</button>
       </form>
-      <section>
-        <h2 data-label="audit">Recent account changes</h2>
-        <ol id="audit"></ol>
+      <section id="workspace" hidden>
+        <div id="site-picker" hidden>
+          <label for="site" data-label="site">Site</label>
+          <select id="site"></select>
+        </div>
+        <section id="accounts-panel" class="console-panel">
+          <div class="toolbar">
+            <h2 data-label="directory">Accounts</h2>
+            <button id="refresh" type="button" data-label="refresh">Refresh</button>
+          </div>
+          <div id="accounts" class="accounts"></div>
+        </section>
+        <form id="create">
+          <h2 data-label="create">Create an account</h2>
+          <label><span data-label="email">Email</span><input name="email" type="email" required maxlength="254" autocomplete="off"></label>
+          <label><span data-label="newPassword">New password (12 characters or more)</span><input name="password" type="password" minlength="12" maxlength="256" required autocomplete="new-password"></label>
+          <fieldset id="create-roles"><legend data-label="roles">Roles</legend></fieldset>
+          <button data-label="createButton">Create account</button>
+        </form>
+        <section id="audit-panel" class="console-panel">
+          <h2 data-label="audit">Recent account changes</h2>
+          <ol id="audit"></ol>
+        </section>
       </section>
-    </section>
-    <dialog id="change" aria-labelledby="change-title">
-      <form id="change-form">
-        <h2 id="change-title"></h2>
-        <p id="change-email"></p>
-        <fieldset id="change-roles"><legend data-label="roles">Roles</legend></fieldset>
-        <label id="change-secret"><span data-label="newPassword">New password (12 characters or more)</span><input name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password"></label>
-        <p id="change-error" role="alert"></p>
-        <div class="actions">
-          <button type="button" id="cancel" data-label="cancel">Cancel</button>
-          <button data-label="confirm">Confirm</button>
+      </div>
+      <dialog id="change" aria-labelledby="change-title">
+        <form id="change-form">
+          <h2 id="change-title"></h2>
+          <p id="change-email"></p>
+          <fieldset id="change-roles"><legend data-label="roles">Roles</legend></fieldset>
+          <label id="change-secret"><span data-label="newPassword">New password (12 characters or more)</span><input name="password" type="password" minlength="12" maxlength="256" autocomplete="new-password"></label>
+          <p id="change-error" role="alert"></p>
+          <div class="actions">
+            <button type="button" id="cancel" data-label="cancel">Cancel</button>
+            <button data-label="confirm">Confirm</button>
         </div>
       </form>
     </dialog>

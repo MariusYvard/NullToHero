@@ -8,7 +8,8 @@
     reset: "Reset password", disable: "Disable", enable: "Enable", revoke: "Revoke sessions", remove: "Delete account",
     saved: "Account change saved.", noChanges: "No account changes yet.", connection: "Could not reach the CMS.",
     denied: "Only CMS administrators can manage accounts.", expired: "Sign in again to continue.",
-    site: "Site", agency: "Agency console",
+    site: "Site", agency: "Agency console", sites: "Sites", auditNav: "Audit log", actions: "Actions",
+    accountsEmpty: "This site has no accounts.", signedInAs: "Signed in as",
   };
   const fr = {
     title: "Comptes du CMS", editor: "Éditeur de contenu", logout: "Se déconnecter", login: "Se connecter", email: "Adresse e-mail",
@@ -18,7 +19,8 @@
     reset: "Réinitialiser le mot de passe", disable: "Désactiver", enable: "Réactiver", revoke: "Révoquer les sessions", remove: "Supprimer le compte",
     saved: "Modification enregistrée.", noChanges: "Aucune modification pour le moment.", connection: "Impossible de joindre le CMS.",
     denied: "Seuls les administrateurs du CMS peuvent gérer les comptes.", expired: "Reconnectez-vous pour continuer.",
-    site: "Site", agency: "Console d’agence",
+    site: "Site", agency: "Console d’agence", sites: "Sites", auditNav: "Journal", actions: "Actions",
+    accountsEmpty: "Ce site n’a aucun compte.", signedInAs: "Connecté en tant que",
   };
   const lang = document.documentElement.lang;
   const w = lang === "fr" ? fr : en;
@@ -27,6 +29,7 @@
     ["login", "workspace", "status", "logout", "create", "change"].map(id => [id, element(id)]));
   const changeForm = element("change-form");
   const sitePicker = element("site");
+  const agency = document.body.dataset.agency === "true";
   const changePassword = changeForm.elements.namedItem("password");
   let data;
   let pending;
@@ -34,8 +37,8 @@
   const csrf = () => document.cookie.split(/;\s*/).find(value => value.startsWith("__Host-nth_cms_csrf="))?.split("=")[1];
   document.title = w.title;
   for (const node of document.querySelectorAll("[data-label]")) node.textContent = w[node.dataset.label];
-  if (document.body.dataset.agency === "true") {
-    document.title = w.agency;
+  if (agency) {
+    document.title = `${w.agency} · NullToHero`;
     document.querySelector("h1").textContent = w.agency;
     element("editor-link").hidden = true;
   }
@@ -61,6 +64,8 @@
     login.hidden = false;
     logout.hidden = !csrf();
     status.textContent = message;
+    element("agency-nav").hidden = true;
+    element("agency-actor").hidden = true;
     if (change.open) change.close();
   }
 
@@ -97,7 +102,14 @@
     login.hidden = true;
     workspace.hidden = false;
     logout.hidden = false;
-    status.textContent = message || data.actor;
+    status.textContent = agency ? message : message || data.actor;
+    if (agency) {
+      const actor = element("agency-actor");
+      actor.textContent = data.actor;
+      actor.setAttribute("aria-label", `${w.signedInAs} ${data.actor}`);
+      actor.hidden = false;
+      element("agency-nav").hidden = false;
+    }
     element("site-picker").hidden = !data.sites;
     if (data.sites) {
       sitePicker.replaceChildren(...data.sites.map(({ site, label }) => new Option(label, site)));
@@ -106,24 +118,65 @@
     roleFields(element("create-roles"), data.roles.includes("editor") ? ["editor"] : []);
     const accounts = element("accounts");
     accounts.replaceChildren();
+    if (agency && !data.accounts.length) {
+      const empty = document.createElement("p");
+      empty.className = "account-empty";
+      empty.textContent = w.accountsEmpty;
+      accounts.append(empty);
+    }
     for (const account of data.accounts) {
       const article = document.createElement("article");
       article.className = "account";
       const identity = document.createElement("p");
       const name = document.createElement("strong");
       name.textContent = account.email;
-      identity.append(name, ` · ${account.active ? w.active : w.inactive} · ${account.roles.join(", ")}`);
+      if (agency) {
+        const details = document.createElement("span");
+        details.className = "account-details";
+        const state = document.createElement("span");
+        state.className = `account-state ${account.active ? "is-active" : "is-disabled"}`;
+        state.textContent = account.active ? w.active : w.inactive;
+        details.append(state);
+        for (const role of account.roles) {
+          const chip = document.createElement("span");
+          chip.className = "account-role";
+          chip.textContent = role;
+          details.append(chip);
+        }
+        identity.append(name, details);
+      } else {
+        identity.append(name, ` · ${account.active ? w.active : w.inactive} · ${account.roles.join(", ")}`);
+      }
       const buttons = document.createElement("div");
       buttons.className = "actions";
       buttons.setAttribute("aria-label", account.email);
+      const menu = agency ? document.createElement("details") : null;
       for (const operation of ["roles", "reset", account.active ? "disable" : "enable", "revoke", "remove"]) {
         const button = document.createElement("button");
         button.type = "button";
         button.textContent = w[operation];
-        button.addEventListener("click", () => showChange(operation, account));
+        button.addEventListener("click", () => {
+          if (menu) {
+            menu.open = false;
+            menu.querySelector("summary").focus();
+          }
+          showChange(operation, account);
+        });
         buttons.append(button);
       }
-      article.append(identity, buttons);
+      if (menu) {
+        article.dataset.account = account.email;
+        article.setAttribute("aria-label", account.email);
+        menu.className = "account-menu";
+        menu.setAttribute("name", "agency-accounts");
+        const summary = document.createElement("summary");
+        summary.textContent = w.actions;
+        summary.setAttribute("aria-label", `${w.actions} · ${account.email}`);
+        menu.append(summary, buttons);
+        article.append(identity, menu);
+      } else {
+        article.append(identity, buttons);
+      }
       accounts.append(article);
     }
     const audit = element("audit");
@@ -173,7 +226,12 @@
     if (params.operation === "reset") params.password = form.get("password");
     render(await accountsCall(params), w.saved);
     change.close();
-    if (params.email === data.actor && (!data.site || data.site === data.sessionSite)) signedOut(`${w.saved} ${w.expired}`);
+    if (params.email === data.actor && (!data.site || data.site === data.sessionSite)) {
+      signedOut(`${w.saved} ${w.expired}`);
+    } else if (agency) {
+      const row = Array.from(element("accounts").children).find(account => account.dataset.account === params.email);
+      (row?.querySelector("summary") || element("refresh")).focus();
+    }
   }, error => report(error, element("change-error")));
 
   change.addEventListener("close", () => changeForm.reset());
