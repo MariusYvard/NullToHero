@@ -297,15 +297,15 @@ premier des deux travaux que le §8 laisse à un successeur.
 
 ### 2.4 La taille du corpus : ce que j'ai mesuré et ce que je n'établis pas
 
-`skills/siteasy/references/` contient 88 fichiers, contre 27 pour `seo`, 12 pour
-`audit` et 4 pour `cms`. Ces comptes sont ceux de la refonte v6, qui a reparti
-les references d'`inspect` entre `siteasy` et `audit` et supprime la competence. Le garde `tools/check-context-budget.mjs` borne la
+`skills/siteasy/references/` contient 89 fichiers, contre 27 pour `seo`, 12 pour
+`audit` et 4 pour `cms`. Ces comptes reflètent l’état du dépôt après la refonte v6,
+qui a réparti les références d’`inspect` entre `siteasy` et `audit` et supprimé la compétence. Le garde `tools/check-context-budget.mjs` borne la
 taille de chaque fichier, rien ne borne leur nombre.
 
 Mesure, depuis `tools/reference-graph.json` : la médiane des citations entrantes
-d'une référence siteasy est de 3, le 90e centile de 6, le maximum de 14, et 13 des
-88 sont citées exactement une fois, le graphe interdisant les orphelins. Environ
-quinze pour cent du corpus n'a donc qu'un seul point d'entrée.
+d'une référence siteasy est de 3, le 90e centile de 6, le maximum de 14, et 12 des
+89 sont citées exactement une fois, le graphe interdisant les orphelins. Environ
+14 % du corpus n'a donc qu'un seul point d'entrée.
 
 Ce que je n'établis pas : que ce soit un défaut. Un corpus large et bien indexé
 est une force, `tools/search-references.mjs` existe et le graphe interdit les

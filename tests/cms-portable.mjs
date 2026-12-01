@@ -305,8 +305,22 @@ test("scaffold compiles the matching API, policy and headers for each host", asy
         const config = JSON.parse(readFileSync(join(root, "vercel.json"), "utf8"));
         assert.equal(config.outputDirectory, "out");
         assert.match(project.workflow, /secrets\.NTH_CMS_DEPLOY_HOOK/);
-        assert.equal(typeof (await module("api/cms.mjs")).default.fetch, "function");
-        assert.equal(typeof (await module("api/cms/session.mjs")).default.fetch, "function");
+        const checks = [
+          ["api/cms.mjs", "/api/cms", 401],
+          ["api/cms/session.mjs", "/api/cms/session", 400],
+        ];
+        const runner = `
+          import assert from "node:assert/strict";
+          for (const [file, pathname, status] of JSON.parse(process.argv[1])) {
+            const { default: handler } = await import(file);
+            const request = new Request("https://cms.example.test" + pathname, { method: "POST", body: "{}" });
+            assert.equal((await handler.fetch(request)).status, status);
+          }
+        `;
+        const paths = checks.map(([file, pathname, status]) => [pathToFileURL(join(root, file)).href, pathname, status]);
+        const check = spawnSync(process.execPath, ["--input-type=module", "--eval", runner, JSON.stringify(paths)],
+          { encoding: "utf8", env: { NTH_CMS_SESSION_SECRET: SECRET } });
+        assert.equal(check.status, 0, check.stderr || check.error?.message);
       }
       if (host === "node") assert.equal(typeof (await module("nth-cms-server/bridge.mjs")).handle, "function");
       if (host === "cloudflare-pages") {
