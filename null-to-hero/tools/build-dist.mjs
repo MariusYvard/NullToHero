@@ -334,6 +334,8 @@ function kimiAgent(agent) {
 function copyTree(from, to, transform) {
   fs.mkdirSync(to, { recursive: true });
   for (const entry of fs.readdirSync(from, { withFileTypes: true })) {
+    // Python tests import the design-system tools before the dist check.
+    if (entry.name === "__pycache__" || /\.py[co]$/.test(entry.name)) continue;
     const src = path.join(from, entry.name);
     const dst = path.join(to, entry.name);
     if (entry.isDirectory()) copyTree(src, dst, transform);

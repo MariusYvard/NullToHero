@@ -14,7 +14,7 @@
 [![validate](https://github.com/MariusYvard/NullToHero/actions/workflows/validate.yml/badge.svg)](https://github.com/MariusYvard/NullToHero/actions/workflows/validate.yml)
 [![Agent Skills](https://img.shields.io/badge/Agent%20Skills-Claude%20Code%20%C2%B7%20Codex%20%C2%B7%20Kimi%20%C2%B7%20Hermes-7c3aed)](https://agentskills.io/specification)
 
-**v4.1.0** · 4 skills · 68 commands · 138 reference docs · 15 audit sub-agents
+**v4.1.0** · 4 skills · 68 commands · 139 reference docs · 15 audit sub-agents
 
 </div>
 
@@ -118,13 +118,18 @@ the point of doing them first.
 | Be found on Google and in AI answers | `/seo yoursite.com` | A scored report and a prioritized action plan |
 | Get a client-ready report | `/audit report` | Deliverable Markdown, self-contained HTML page, or PDF |
 | See it the way a real browser does | `/siteasy preview index.html` | Desktop and mobile screenshots, bugs fixed in a loop |
+| Test mobile journeys by persona and device | `/siteasy mobile` | A bounded QA campaign with separate results and evidence for each runtime |
 | Hand the site to its owner | `/cms entrust` | Their words become editable fields, the code stays out of reach |
+
+For a mobile QA campaign, use `npm run mobile:campaign -- plan campaign.json`, then collect receipts with `npm run mobile:campaign -- report campaign.json ./private-evidence`. See the [campaign guide](null-to-hero/skills/siteasy/references/mobile-campaign.md) for the manifest, tester instructions and optional adapter. Browser proxies do not replace native or physical-device checks.
 
 ---
 
 ## Install
 
 NullToHero ships as a Claude Code plugin and as generated packages for Codex, Kimi Code, Kimi Work, Hermes and hosts that implement the Agent Skills standard. The canonical sources live in `null-to-hero/`; every portable package is generated from them.
+
+Repository instructions are separate from installed skills. [AGENTS.md](AGENTS.md) is the source of truth for contributors and coding agents. [Claude Code v2.1.277+ reads it natively](https://code.claude.com/docs/en/memory#agentsmd) when no project-level Claude instructions take precedence. This repository keeps [CLAUDE.md](CLAUDE.md) as a one-line import for older clients and sessions where native loading is unavailable.
 
 **A. From the marketplace (recommended, auto-updates)**
 
@@ -634,7 +639,7 @@ The `null-to-hero/assets/` folder ships an original, license-clean starter libra
 
 ## What is inside
 
-NullToHero ships **138 reference docs** that Claude loads only when it needs them, so a large project does not eat your context budget.
+NullToHero ships **139 reference docs** that Claude loads only when it needs them, so a large project does not eat your context budget.
 
 <details>
 <summary>See the full knowledge base</summary>

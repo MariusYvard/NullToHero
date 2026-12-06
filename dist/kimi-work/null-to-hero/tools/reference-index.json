@@ -998,6 +998,16 @@
   },
   {
     "skill": "siteasy",
+    "path": "skills/siteasy/references/mobile-campaign.md",
+    "title": "Mobile QA campaigns",
+    "keywords": [
+      "mobile",
+      "campaign",
+      "campaigns"
+    ]
+  },
+  {
+    "skill": "siteasy",
     "path": "skills/siteasy/references/mobile-ergonomics.md",
     "title": "Mobile Ergonomics",
     "keywords": [

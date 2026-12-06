@@ -10,6 +10,8 @@ A narrow viewport is not an iPhone. Playwright WebKit is not Safari running on i
 
 This reference owns the evidence model for mobile validation. Use it with [mobile-ergonomics.md](mobile-ergonomics.md), [responsive-design.md](responsive-design.md), [testing-strategy.md](testing-strategy.md), [preview.md](preview.md) and [ship-checklist.md](ship-checklist.md).
 
+For several personas or device journeys, use [Mobile QA campaigns](mobile-campaign.md) to track the planned work and observed outcomes without changing the release gates below.
+
 ## Evidence layers
 
 | Layer | Runtime | What it can establish | What it cannot establish |

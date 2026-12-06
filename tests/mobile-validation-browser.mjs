@@ -1,16 +1,42 @@
 #!/usr/bin/env node
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { execFile, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { promisify } from "node:util";
 
 import { validateMobile } from "../null-to-hero/skills/siteasy/scripts/mobile-validate.mjs";
 
 const fixture = path.resolve("tests/fixtures/mobile-validation/index.html");
 const validator = path.resolve("null-to-hero/skills/siteasy/scripts/mobile-validate.mjs");
+const runNode = promisify(execFile);
+
+test("mobile campaign adapters collect real light and dark screenshots without native claims", { timeout: 45_000 }, async (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), "nth-mobile-campaign-browser-"));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const campaign = path.join(root, "campaign.json");
+  const evidence = path.join(root, "evidence");
+  const jobs = [["chromium", "320x568", "light"], ["webkit", "390x844", "dark"]].map(([engine, device, theme]) => ({
+    id: `${engine}-${theme}`, persona: "User entering a test email", runtime: `desktop-${engine}-mobile-emulation`,
+    device, osVersion: `${os.platform()} ${os.release()}`, settings: [`${theme} theme`],
+    goal: "Enter an email", expected: "Input retains the typed value in the planned theme",
+  }));
+  fs.writeFileSync(campaign, JSON.stringify({ schemaVersion: 1, id: "email-fixture", build: "test-fixture", maxParallel: 2, jobs }));
+  const cli = path.resolve("null-to-hero/skills/siteasy/scripts/mobile-campaign.mjs");
+  const adapter = path.resolve("tests/fixtures/mobile-campaign/worker.mjs");
+  const { stdout } = await runNode(process.execPath, [cli, "run", campaign, evidence, adapter, "--timeout", "30000"], { timeout: 35_000 });
+  const report = JSON.parse(stdout);
+  assert.equal(report.status, "pass");
+  assert.deepEqual(report.counts, { pass: 2, fail: 0, blocked: 0, "not-tested": 0 });
+  assert.deepEqual(report.jobs.map((job) => job.layer), ["desktop-proxy", "desktop-proxy"]);
+  for (const [index, job] of report.jobs.entries()) {
+    assert.match(job.observed, new RegExp(jobs[index].settings[0].split(" ")[0]));
+    assert.equal(fs.readFileSync(path.join(evidence, job.artifacts[0])).subarray(1, 4).toString(), "PNG");
+  }
+});
 
 test("Chromium and desktop WebKit fixtures produce proxy evidence without claiming iOS", async (t) => {
   const artifacts = fs.mkdtempSync(path.join(os.tmpdir(), "nth-mobile-proxy-"));

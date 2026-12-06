@@ -73,7 +73,7 @@ jobs:
         if: always()
         run: npx playwright install --with-deps chromium webkit
 
-      - name: Mobile proxy contract and fixture tests (not iOS)
+      - name: Mobile QA campaigns and browser proxy tests (no native devices)
         if: always()
         run: npm run test:mobile
 

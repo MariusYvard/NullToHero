@@ -101,6 +101,7 @@
     "skills/siteasy/references/layout.md",
     "skills/siteasy/references/live.md",
     "skills/siteasy/references/memorability.md",
+    "skills/siteasy/references/mobile-campaign.md",
     "skills/siteasy/references/mobile-ergonomics.md",
     "skills/siteasy/references/mobile-ios-validation.md",
     "skills/siteasy/references/motion-choreography.md",
@@ -735,6 +736,10 @@
     {
       "from": "skills/siteasy/SKILL.md",
       "to": "skills/siteasy/references/memorability.md"
+    },
+    {
+      "from": "skills/siteasy/SKILL.md",
+      "to": "skills/siteasy/references/mobile-campaign.md"
     },
     {
       "from": "skills/siteasy/SKILL.md",
@@ -1533,6 +1538,10 @@
       "to": "skills/siteasy/references/product.md"
     },
     {
+      "from": "skills/siteasy/references/mobile-campaign.md",
+      "to": "skills/siteasy/references/mobile-ios-validation.md"
+    },
+    {
       "from": "skills/siteasy/references/mobile-ergonomics.md",
       "to": "skills/siteasy/references/adapt.md"
     },
@@ -1571,6 +1580,10 @@
     {
       "from": "skills/siteasy/references/mobile-ergonomics.md",
       "to": "skills/siteasy/references/wcag-2-2.md"
+    },
+    {
+      "from": "skills/siteasy/references/mobile-ios-validation.md",
+      "to": "skills/siteasy/references/mobile-campaign.md"
     },
     {
       "from": "skills/siteasy/references/mobile-ios-validation.md",

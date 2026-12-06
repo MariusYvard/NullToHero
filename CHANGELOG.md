@@ -7,6 +7,11 @@ Format: [Keep a Changelog](https://keepachangelog.com); versioning follows [Sema
 
 ## [Unreleased]
 
+### Added
+
+- Siteasy mobile QA campaigns plan persona/device batches, execute local adapters when supplied and gate evidence on the declared build and runtime. Missing jobs never pass.
+- Shared repository instructions in `AGENTS.md`, with a one-line `CLAUDE.md` import for compatibility.
+
 ### Changed
 
 - Added an actionable ten-principle UX correspondence with evidence requirements, audit ownership, and deduplication guidance, linked from Siteasy and critique.

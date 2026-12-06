@@ -297,7 +297,7 @@ premier des deux travaux que le §8 laisse à un successeur.
 
 ### 2.4 La taille du corpus : ce que j'ai mesuré et ce que je n'établis pas
 
-`skills/siteasy/references/` contient 89 fichiers, contre 27 pour `seo`, 12 pour
+`skills/siteasy/references/` contient 90 fichiers, contre 27 pour `seo`, 12 pour
 `audit` et 4 pour `cms`. Ces comptes reflètent l’état du dépôt après la refonte v6,
 qui a réparti les références d’`inspect` entre `siteasy` et `audit` et supprimé la compétence. Le garde `tools/check-context-budget.mjs` borne la
 taille de chaque fichier, rien ne borne leur nombre.
@@ -424,7 +424,7 @@ Deux d'entre eux ont été ajoutés après une relecture qui les a trouvés hors
 ils sortent 2 et sont appelés par `skills/audit/references/`, donc la phrase qui
 autorise le nombre du recensement les omettait.
 
-`skills/siteasy/scripts/` contient treize fichiers et n'entre pas en bloc. Six
+`skills/siteasy/scripts/` contient quatorze fichiers et n'entre pas en bloc. Six
 rendent un verdict ou un objet de résultat positif : `parallax-audit.mjs`,
 `video-guardplay.mjs`, `live-inject.mjs` et `detect-csp.mjs`, qui fournissent six
 entrées de l'annexe, plus `live-poll.mjs` et `live-server.mjs`, dont le `ok: true`
@@ -432,6 +432,8 @@ rapporte un transport réussi et non une mesure, ce qui les met hors du critère
 retenue. Les six autres (`live-wrap`, `live`, `live.js`, `load-context`,
 `live-accept`, `live-core`) ne rendent aucun verdict ; `live-accept` et `live-core`
 sont tout de même lus en 5.9, comme référence de ce que `live-inject` ne fait pas.
+Les deux scripts de validation mobile produisent des rapports distincts des
+verdicts de l'audit.
 
 **Énumération.** Les 50 contrôles que `runChecks` émet, un par un (42 déclarés dans
 `checks.mjs`, 8 importés de `ai-access.mjs`). Ailleurs, chaque
