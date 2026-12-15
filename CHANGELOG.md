@@ -7,6 +7,12 @@ Format: [Keep a Changelog](https://keepachangelog.com); versioning follows [Sema
 
 ## [Unreleased]
 
+### Fixed
+
+- Windows test runs share a locally managed Chromium process across isolated clients. Mobile timeouts still cover the actions and evidence collection.
+- Codex and Kimi checks recognize the CMS skill and count paired assertions separately.
+- Audit gate tests generate current report metadata and distinguish a critical verdict from invalid input.
+
 ### Added
 
 - Check Cloudflare Pages build output before deployment with `cms-scaffold.mjs check-pages`. Verify editor files, the admin CSP and API routes, and flag server files in the static root.

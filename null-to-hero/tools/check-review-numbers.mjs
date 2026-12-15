@@ -572,7 +572,8 @@ ok("5.6, detect.mjs appelle runChecks", detectSrc.some(l => /runChecks\(\{[^}]*\
 // 5.7 : le fichier de sonde est dans npm test et absent du workflow
 const s57 = sec("### 5.7", "### 5.8");
 const wf = readFileSync(join(REPO, ".github/workflows/validate.yml"), "utf8");
-const pkgTest = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8")).scripts.test;
+const scripts = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8")).scripts;
+const pkgTest = scripts.test === "node tests/with-chromium.mjs --suite" ? scripts["test:all"] : scripts.test;
 ok("5.7, rendered-rules.mjs dans le workflow", /rendered-rules\.mjs/.test(wf) ? "présent" : "absent",
   done("P10") ? "présent" : "absent");
 if (done("P10")) {

@@ -31,6 +31,16 @@ green() { printf '\033[0;32m  ok    \033[0m%s\n' "$1"; PASS=$((PASS + 1)); }
 red()   { printf '\033[0;31m  FAIL  \033[0m%s\n' "$1"; FAIL=$((FAIL + 1)); }
 head_() { printf '\n%s\n' "$1"; }
 
+# Paired checks use exit 11 for one failure and 12 for two. A missing capture
+# or an unexpected Python error invalidates both.
+count_pair() {
+  case "$1" in
+    0) PASS=$((PASS + 2)) ;;
+    11) PASS=$((PASS + 1)); FAIL=$((FAIL + 1)) ;;
+    *) FAIL=$((FAIL + 2)) ;;
+  esac
+}
+
 cleanup() {
   [ -n "${SERVER_PID:-}" ] && kill "${SERVER_PID}" 2>/dev/null
   rm -rf "${WORK}"
@@ -128,14 +138,14 @@ OURS="$(cd "${CH}/proj" && OFFLINE_KEY=x HOME="${CH}" CODEX_HOME="${CH}/.codex" 
   && green "the 15 agent files load with no warning" \
   || red "${OURS} agent file(s) were rejected as malformed"
 
-python3 - "${WORK}/capture.json" "${REPO}" codex <<'PY'
+python3 - "${WORK}/capture.json" <<'PY'
 import json, re, sys, os
-cap, repo, host = sys.argv[1], sys.argv[2], sys.argv[3]
+cap = sys.argv[1]
 if not os.path.exists(cap):
     print("\033[0;31m  FAIL  \033[0mno request captured; the host never reached the API"); sys.exit(3)
 p = json.load(open(cap))["payload"]
 blob = json.dumps(p.get("input") or p.get("messages") or [])
-skills = sorted(set(re.findall(r"nth-(?:seo|siteasy|inspect|audit)", blob)))
+skills = sorted(set(re.findall(r"\bnth-(?:seo|siteasy|cms|audit)\b", blob)))
 print(("\033[0;32m  ok    \033[0m" if len(skills) == 4 else "\033[0;31m  FAIL  \033[0m")
       + f"{len(skills)}/4 skills reach the model-facing request: {', '.join(skills)}")
 agents = set()
@@ -143,9 +153,10 @@ for t in p.get("tools", []):
     agents |= set(re.findall(r"(?:seo|inspect|siteasy)-agent-[a-z0-9]+", json.dumps(t)))
 print(("\033[0;32m  ok    \033[0m" if len(agents) == 15 else "\033[0;31m  FAIL  \033[0m")
       + f"{len(agents)}/15 sub-agents are offered to the model as spawnable roles")
-sys.exit(0 if len(skills) == 4 and len(agents) == 15 else 3)
+failed = int(len(skills) != 4) + int(len(agents) != 15)
+sys.exit(10 + failed if failed else 0)
 PY
-[ $? -eq 0 ] && PASS=$((PASS + 2)) || FAIL=$((FAIL + 2))
+count_pair $?
 
 # ─── Kimi Code ───────────────────────────────────────────────────────────────
 
@@ -187,7 +198,7 @@ if not os.path.exists(cap):
     print("\033[0;31m  FAIL  \033[0mno request captured"); sys.exit(3)
 p = json.load(open(cap))["payload"]
 blob = json.dumps(p.get("messages") or [])
-skills = sorted(set(re.findall(r"nth-(?:seo|siteasy|inspect|audit)", blob)))
+skills = sorted(set(re.findall(r"\bnth-(?:seo|siteasy|cms|audit)\b", blob)))
 print(("\033[0;32m  ok    \033[0m" if len(skills) == 4 else "\033[0;31m  FAIL  \033[0m")
       + f"{len(skills)}/4 skills reach the model-facing request: {', '.join(skills)}")
 sys.exit(0 if len(skills) == 4 else 3)
@@ -206,14 +217,14 @@ p = json.load(open(cap))["payload"]
 tools = sorted((t.get("function", {}).get("name") or t.get("name") or "?") for t in p.get("tools", []))
 writers = sorted(set(tools) & {"Write", "Edit", "Bash", "Agent", "AgentSwarm", "CronCreate", "CronDelete", "TaskStop"})
 sysmsg = "".join(str(m.get("content", "")) for m in p.get("messages", []) if m.get("role") in ("system", "developer"))
-ok = not writers and "WebFetch" not in sysmsg and "FetchURL" in sysmsg
 print(("\033[0;32m  ok    \033[0m" if not writers else "\033[0;31m  FAIL  \033[0m")
       + f"sub-agent tools are {tools}; write or delegate tools present: {writers or 'none'}")
-print(("\033[0;32m  ok    \033[0m" if "WebFetch" not in sysmsg else "\033[0;31m  FAIL  \033[0m")
+print(("\033[0;32m  ok    \033[0m" if "WebFetch" not in sysmsg and "FetchURL" in sysmsg else "\033[0;31m  FAIL  \033[0m")
       + "the sub-agent prompt uses this host's tool names, not Claude's")
-sys.exit(0 if ok else 3)
+failed = int(bool(writers)) + int("WebFetch" in sysmsg or "FetchURL" not in sysmsg)
+sys.exit(10 + failed if failed else 0)
 PY
-[ $? -eq 0 ] && PASS=$((PASS + 2)) || FAIL=$((FAIL + 2))
+count_pair $?
 
 head_ "${PASS} passed, ${FAIL} failed"
 [ "${FAIL}" -eq 0 ] || exit 1

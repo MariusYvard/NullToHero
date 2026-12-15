@@ -379,8 +379,8 @@ async function main() {
     process.exit(3);
   }
 
-  const executablePath = process.env.NTH_CHROMIUM || undefined;
-  const browser = await chromium.launch(executablePath ? { executablePath } : {});
+  const { launchChromium } = await import("../launch-chromium.mjs");
+  const browser = await launchChromium(chromium);
 
   if (doSweep) {
     const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
