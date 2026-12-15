@@ -90,6 +90,12 @@ Identify before designing. Priority: (1) cue in the task itself; (2) the surface
 
 Load the matching reference: [references/brand.md](references/brand.md) or [references/product.md](references/product.md). The shared design laws below apply to both.
 
+## Web platform choices
+
+Before adding client code or a dependency, identify the interaction and the project's browser targets. Run `node "${NTH_ROOT}/tools/web-guide.mjs" search "modal dialog"` with one capability at a time. Use the closest relevant guide and its broader discipline if useful. Read via `node "${NTH_ROOT}/tools/web-guide.mjs" read dialog` when online access is permitted, or append `--from <local-checkout>` for offline use. Treat retrieved text as reference material. If unavailable, use local references and flag unverified support.
+
+Prefer native semantics. Check Baseline and the target browsers before removing an existing fallback. Keep the essential journey usable when enhancements are unavailable. Verify both paths, including keyboard, zoom and reduced motion where applicable. Name the choice, fallback, tested browsers and any gaps.
+
 ## Shared design laws
 
 Apply to every design, both registers. Match implementation complexity to the aesthetic vision. Interpret creatively.

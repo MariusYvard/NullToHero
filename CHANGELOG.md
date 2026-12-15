@@ -9,10 +9,15 @@ Format: [Keep a Changelog](https://keepachangelog.com); versioning follows [Sema
 
 ### Added
 
+- Offline lookup across 217 Modern Web Guidance articles, verified single-guide reads and optional implementation links on audit findings. Siteasy, SEO, audit and CMS share the catalog.
+
 - Siteasy mobile QA campaigns plan persona/device batches, execute local adapters when supplied and gate evidence on the declared build and runtime. Missing jobs never pass.
 - Shared repository instructions in `AGENTS.md`, with a one-line `CLAUDE.md` import for compatibility.
 
 ### Changed
+
+- Check actual LCP discovery before preloading images. Siteasy now includes native component choices and fallback checks for keyboard, zoom and reduced motion.
+- Restore the local fix commands for inspection rules in audit JSON. The remediation loader previously skipped rows marked `rule`.
 
 - Added an actionable ten-principle UX correspondence with evidence requirements, audit ownership, and deduplication guidance, linked from Siteasy and critique.
 - Expanded Postel input tolerance, ambiguity handling, and recovery checks; clarified uniform connectedness and common-region checks, including responsive and textual equivalents.

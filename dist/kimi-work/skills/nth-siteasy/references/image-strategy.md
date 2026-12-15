@@ -94,11 +94,11 @@ sizes="(min-width: 1200px) 600px, 100vw"         /* 600px at large, full at smal
 sizes="(min-width: 1024px) 33vw, (min-width: 600px) 50vw, 100vw" /* responsive grid */
 ```
 
-Common mistake: omitting `sizes`. Without it, the browser assumes `100vw` and downloads the largest file. Always declare `sizes`.
+With width descriptors, omitting `sizes` normally implies `100vw`. This can overestimate a narrow slot. Match the rendered layout and check the selected `currentSrc` at different pixel densities.
 
 ## LCP Image: Special Treatment
 
-The Largest Contentful Paint candidate is usually the hero image. Optimize ruthlessly.
+Identify the LCP element on mobile and desktop before prioritizing an image. If a heading wins, investigate font and render delays first.
 
 | Lever | Action | Why |
 |---|---|---|
@@ -107,7 +107,7 @@ The Largest Contentful Paint candidate is usually the hero image. Optimize ruthl
 | Size cap | Under 200 KB at largest variant | LCP budget |
 | Priority | `fetchpriority="high"` | Browser prioritizes the network request |
 | Lazy | Never `loading="lazy"` | Defers the most important asset |
-| Preload | `<link rel="preload" as="image" imagesrcset="..." imagesizes="...">` in `<head>` for critical heroes | Starts download in parallel with HTML parsing |
+| Preload | Consider only when a trace shows late discovery, e.g. a CSS background | An early HTML image may already start at the right time |
 | Decoding | `decoding="sync"` or omit | Avoid async decoding delay |
 | Source order | `<picture>` source matching the user's viewport listed first when known | Reduces parsing cost |
 
@@ -122,13 +122,9 @@ Preload header pattern in HTML:
       fetchpriority="high">
 ```
 
-Pair with a server-side hint if possible:
+Match the eventual image's source selection and request mode. Avoid sending a fixed-width HTTP preload alongside responsive markup. Compare cold-cache waterfalls before and after at mobile and desktop sizes. Keep the hint only if it advances the correct request without downloading an unused variant.
 
-```
-Link: </images/hero-1200.avif>; rel=preload; as=image; type="image/avif"; fetchpriority=high
-```
-
-Target: LCP within L-PERF-1econds at 75th percentile, measured in real user data, not synthetic.
+Evaluate the LCP target in L-PERF-1 against the 75th percentile of field data. Report local traces separately.
 
 ## Lazy Loading and Below-the-Fold
 
@@ -188,7 +184,7 @@ For every shipped page:
 |---|---|
 | LCP image format | AVIF or WebP, with fallback |
 | LCP image weight | Under 200 KB |
-| LCP image preload | Present in `<head>` |
+| LCP image preload | If present, one matching request and a measured discovery benefit |
 | LCP image `fetchpriority="high"` | Yes |
 | LCP image NOT `loading="lazy"` | Confirm absent |
 | All images have `width` and `height` | Yes |
