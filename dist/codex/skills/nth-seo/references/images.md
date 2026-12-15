@@ -70,7 +70,7 @@ When writing the fix, point to the `image-optimizer` rows of `tools/design-syste
 
 An unoptimized hero image is a frequent cause of LCP failure. Treat it as the first place to look, not as a ranked statistic: the LCP element is whatever the page makes largest, and on some templates that is a heading or a video poster.
 
-On the LCP image the mechanics are design-side (`/nth-siteasy harden`): eager loading, `fetchpriority="high"`, preload. What this audit adds is the check that it is not hidden behind a lazy-loaded component. The image itself can carry every correct attribute and still paint late because the component wrapping it defers.
+Check whether the actual LCP image is discoverable in initial HTML and whether its parent defers rendering. Keep it eager. Consider `fetchpriority="high"` for the primary candidate. Recommend preload only when the waterfall shows late discovery. Match responsive sources and verify a single useful download on mobile and desktop.
 
 CLS from images is covered by the `width` and `height` check in section 4.
 
@@ -104,7 +104,7 @@ Add `image:image` entries to the XML sitemap only for image-heavy sites, where G
 | Issue | Severity |
 |-------|----------|
 | Missing alt text on informational images | High |
-| LCP image not preloaded / using lazy loading | High |
+| Confirmed LCP image deferred by lazy loading or late discovery | High |
 | Images without width/height causing CLS | High |
 | Images >500KB | High |
 | No WebP/AVIF versions of JPEG images | Medium |

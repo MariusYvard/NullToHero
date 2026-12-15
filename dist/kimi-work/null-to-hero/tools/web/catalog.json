@@ -1,0 +1,1863 @@
+{
+  "revision": "f86bda736bdb4cf7391e097b74adb0c2c8b700d0",
+  "guides": [
+    {
+      "category": "accessibility",
+      "id": "accessibility",
+      "title": "Accessibility Coding Guidelines",
+      "features": [],
+      "blob": "00cb44a2b73a9f808a97e60abfff858cd82543d8"
+    },
+    {
+      "category": "accessibility",
+      "id": "accessible-error-announcement",
+      "title": "Accessible Error Announcement",
+      "features": [
+        ":user-valid and :user-invalid"
+      ],
+      "blob": "725b6cfb216108d95bb742b417d57b5d2662ca47"
+    },
+    {
+      "category": "accessibility",
+      "id": "accessible-generated-content",
+      "title": "Accessible generated content",
+      "features": [
+        "Alt text for generated content"
+      ],
+      "blob": "299c9a93fa6737c33c68012bfd84be3b36287180"
+    },
+    {
+      "category": "accessibility",
+      "id": "respect-os-text-scale",
+      "title": "Respect Operating System Text Scale",
+      "features": [],
+      "blob": "4ed75063c0c3a56214640256db3bb6498d70908a"
+    },
+    {
+      "category": "built-in-ai",
+      "id": "language-detection",
+      "title": "Language Detection",
+      "features": [],
+      "blob": "227dc6623662842e38989ee44868a507b81b6933"
+    },
+    {
+      "category": "built-in-ai",
+      "id": "language-model",
+      "title": "Language Model",
+      "features": [],
+      "blob": "aa19d1b8e4b8f60a74a33699e225bb75d32a3b3b"
+    },
+    {
+      "category": "built-in-ai",
+      "id": "prompt-api",
+      "title": "Language Model",
+      "features": [],
+      "blob": "aa19d1b8e4b8f60a74a33699e225bb75d32a3b3b"
+    },
+    {
+      "category": "built-in-ai",
+      "id": "summarizer",
+      "title": "Summarizer",
+      "features": [],
+      "blob": "739018c712f0fe61f96423540d6b2d3b116990fb"
+    },
+    {
+      "category": "built-in-ai",
+      "id": "translator",
+      "title": "Translator",
+      "features": [],
+      "blob": "339849cce0f6f41e6971b67df3c2d2ec00dac32b"
+    },
+    {
+      "category": "css",
+      "id": "animate-to-intrinsic-sizes",
+      "title": "Animate to Intrinsic Sizes",
+      "features": [],
+      "blob": "a5ce2e12dbcd7a811e1f3bcd9c2eba7eec6d9a77"
+    },
+    {
+      "category": "css",
+      "id": "atrule-support-conditionals",
+      "title": "Conditionally Apply CSS Based on At-Rule Support",
+      "features": [],
+      "blob": "81250ff6e629d8b9b1744bc6ee029015beab9e7b"
+    },
+    {
+      "category": "css",
+      "id": "calculate-with-intrinsic-sizes",
+      "title": "Calculate With Intrinsic Sizes",
+      "features": [],
+      "blob": "1eb062c0beabeb6d85b14199a70d01963e99e535"
+    },
+    {
+      "category": "css",
+      "id": "child-state-based-styling",
+      "title": "Child State Based Styling",
+      "features": [
+        ":has()"
+      ],
+      "blob": "71b161679469d1889ae2edd7158043edf7cdd9db"
+    },
+    {
+      "category": "css",
+      "id": "content-based-styling",
+      "title": "Content Based Styling",
+      "features": [
+        ":has()"
+      ],
+      "blob": "2841d56ce04bccff4a55c117a946816322e52086"
+    },
+    {
+      "category": "css",
+      "id": "css-layout",
+      "title": "CSS Layouts and Responsive Design",
+      "features": [
+        "Subgrid",
+        "Container queries (size)",
+        "<dialog>",
+        "Popover",
+        "scrollbar-gutter",
+        "Small, large, and dynamic viewport units"
+      ],
+      "blob": "b85ad03bcf16321e932c2f1988129aa24efd4fc8"
+    },
+    {
+      "category": "css",
+      "id": "css",
+      "title": "CSS: Modern Architecture",
+      "features": [],
+      "blob": "494283ba914ccbc36e84ef296900041023e2cb33"
+    },
+    {
+      "category": "css",
+      "id": "design-token-reactivity",
+      "title": "Design Token Reactivity",
+      "features": [
+        "Container style queries"
+      ],
+      "blob": "2d434606b45ff6e098b917ca777bcf2967fa3f6a"
+    },
+    {
+      "category": "css",
+      "id": "dynamic-sibling-styling",
+      "title": "Styling siblings based on count and index",
+      "features": [
+        "sibling-count() and sibling-index()"
+      ],
+      "blob": "637f2d5bc2260095edf6cb782572bc18940603f2"
+    },
+    {
+      "category": "css",
+      "id": "fluid-scaling",
+      "title": "Fluid Scaling",
+      "features": [
+        "Container queries (size)"
+      ],
+      "blob": "df1a371cd57fb6ff0357db3ba2beb80cbf864624"
+    },
+    {
+      "category": "css",
+      "id": "individual-transform-properties",
+      "title": "Individual Transform Properties",
+      "features": [
+        "Individual transform properties"
+      ],
+      "blob": "728d0c98025cae51073f15cdd2c0be5384393361"
+    },
+    {
+      "category": "css",
+      "id": "overflow-clipping-control",
+      "title": "Overflow Clipping Control",
+      "features": [
+        "overflow"
+      ],
+      "blob": "6c1191497980072340995cffbd61ee0231444c5b"
+    },
+    {
+      "category": "css",
+      "id": "reduce-style-repetition",
+      "title": "Reduce Style Repetition with CSS Functions",
+      "features": [],
+      "blob": "4c8246dc4ef47d38ce2769cbaf5210cd9ef85029"
+    },
+    {
+      "category": "css",
+      "id": "responsive-design",
+      "title": "Responsive design",
+      "features": [],
+      "blob": "201139cc40609b700871e99b5611dd7a3f7ca56d"
+    },
+    {
+      "category": "css",
+      "id": "selector-atrule-combinations",
+      "title": "Selector & @-rule Combinations",
+      "features": [
+        "Container style queries"
+      ],
+      "blob": "c6002f5212c7cf5a14191d276558b6d806093186"
+    },
+    {
+      "category": "css",
+      "id": "size-aware-styling",
+      "title": "Size Aware Styling",
+      "features": [
+        "Container queries (size)"
+      ],
+      "blob": "5085d5554327e241bdb9029d68c8dc0b4049ed33"
+    },
+    {
+      "category": "css",
+      "id": "style-parent-with-has",
+      "title": "Style a Form Group When a Field Is Invalid with :has()",
+      "features": [
+        ":user-valid and :user-invalid"
+      ],
+      "blob": "52eb109ebd562ec205ef6b5013ed23df144bae25"
+    },
+    {
+      "category": "css",
+      "id": "usage-aware-component-variations",
+      "title": "Semantic Component Adaptation",
+      "features": [
+        "Container style queries"
+      ],
+      "blob": "3d66a3feba3f706accb3a9b1c86d5b4f8549b18f"
+    },
+    {
+      "category": "forms",
+      "id": "animated-select-picker",
+      "title": "Animated Select Picker",
+      "features": [],
+      "blob": "05b587a3d3e26c84f10381ce6c7d5a4ca355650f"
+    },
+    {
+      "category": "forms",
+      "id": "autofill-address-form",
+      "title": "Build an address form that follows best practice",
+      "features": [
+        "the html.elements.input.autocomplete capability"
+      ],
+      "blob": "9513c71a42097087dae9e89154fe272049f76a2e"
+    },
+    {
+      "category": "forms",
+      "id": "autofill-highlight-inputs",
+      "title": "Customize the styling of autofilled form fields",
+      "features": [],
+      "blob": "1f1affb3c7c31cbf395ac8422ac3058defbb974e"
+    },
+    {
+      "category": "forms",
+      "id": "autofill-payment-form",
+      "title": "Build a payment form that follows best practice",
+      "features": [
+        "enterkeyhint",
+        "Email, telephone, and URL <input> types",
+        "inputmode"
+      ],
+      "blob": "739d311418cbf33b0eecc1c9a9f784e34be3a849"
+    },
+    {
+      "category": "forms",
+      "id": "autofill-sign-in-form",
+      "title": "Build a sign-in form that follows best practice",
+      "features": [
+        "Email, telephone, and URL <input> types",
+        "inputmode",
+        "autocorrect"
+      ],
+      "blob": "9d0a2bcccedd0609b9f89dca7ade111c9445d8c0"
+    },
+    {
+      "category": "forms",
+      "id": "autofill-sign-up-form",
+      "title": "Build a sign-up form that follows best practice",
+      "features": [
+        "Email, telephone, and URL <input> types",
+        "inputmode",
+        "autocorrect"
+      ],
+      "blob": "45eb8635e601ca206b54777a20fc993c36bd972f"
+    },
+    {
+      "category": "forms",
+      "id": "brand-consistent-forms",
+      "title": "Brand-Consistent Forms",
+      "features": [],
+      "blob": "3c64efe9ab8ee40181771318ab2e3af45dd5cbff"
+    },
+    {
+      "category": "forms",
+      "id": "branded-select-styling",
+      "title": "Branded Select Styling",
+      "features": [],
+      "blob": "658d240816d467878c92b214c2e3166eff567689"
+    },
+    {
+      "category": "forms",
+      "id": "custom-select-picker-layouts",
+      "title": "Custom Select Picker Layouts",
+      "features": [],
+      "blob": "12cdcaf654551ab0cbee64055901e6a34bbcc6b3"
+    },
+    {
+      "category": "forms",
+      "id": "form-fields-automatically-fit-contents",
+      "title": "Form Fields Automatically Fit Contents",
+      "features": [
+        "field-sizing"
+      ],
+      "blob": "ba3e6b5815be59d704e7e551b6aac933dfca64a3"
+    },
+    {
+      "category": "forms",
+      "id": "forms",
+      "title": "Forms",
+      "features": [],
+      "blob": "70ade723f074bee4dd855e17ba9212dfed6f584a"
+    },
+    {
+      "category": "forms",
+      "id": "ime-safe-enter-submit",
+      "title": "IME-safe enter-to-submit",
+      "features": [],
+      "blob": "add93ece692d645890f024e26c2eb7485149700b"
+    },
+    {
+      "category": "forms",
+      "id": "rating",
+      "title": "Star rating",
+      "features": [],
+      "blob": "11f6fc4b643d1aeba9489fbaede98b585127c368"
+    },
+    {
+      "category": "forms",
+      "id": "required-field-feedback",
+      "title": "Required Field Feedback",
+      "features": [
+        ":user-valid and :user-invalid"
+      ],
+      "blob": "f136a4ba4f87501ea108b65d08f6a6cc99f11473"
+    },
+    {
+      "category": "forms",
+      "id": "rich-media-picker",
+      "title": "Rich Media Picker (Customizable Select)",
+      "features": [],
+      "blob": "fd71324aae2815c2ff920f776e233eda41d5846e"
+    },
+    {
+      "category": "forms",
+      "id": "select-menu-interaction",
+      "title": "Select Menu Interaction",
+      "features": [
+        ":user-valid and :user-invalid"
+      ],
+      "blob": "248e3117568f55badb7224fd8313564faa374b71"
+    },
+    {
+      "category": "forms",
+      "id": "slider",
+      "title": "Brand-Consistent Range Slider",
+      "features": [
+        "progress()"
+      ],
+      "blob": "eb43e894013b0b05bc4f27df3a23a5859cf0bdff"
+    },
+    {
+      "category": "forms",
+      "id": "sms-otp-form",
+      "title": "SMS OTP form verification",
+      "features": [
+        "inputmode",
+        "AbortController and AbortSignal"
+      ],
+      "blob": "284286fa4c68ffe794f92caf07c39bc770fcb1c1"
+    },
+    {
+      "category": "forms",
+      "id": "switch",
+      "title": "Build Accessible Switch Controls",
+      "features": [],
+      "blob": "9d4c608b25d12aa84c1cc9f3fd0ecb76c8578241"
+    },
+    {
+      "category": "forms",
+      "id": "validate-input-after-interaction",
+      "title": "Validate Input After Interaction",
+      "features": [
+        ":user-valid and :user-invalid"
+      ],
+      "blob": "29ed1c6f13efa2ae7a600e6787b4b15074c5caad"
+    },
+    {
+      "category": "html",
+      "id": "accessible-web-components",
+      "title": "Accessible Web Components",
+      "features": [
+        "ARIA attribute reflection",
+        "the api.Element.ariaLabelledByElements capability"
+      ],
+      "blob": "2eae4944d7e433ebbab1eca151af3909577d54d4"
+    },
+    {
+      "category": "html",
+      "id": "custom-elements",
+      "title": "Custom Elements",
+      "features": [],
+      "blob": "516e3d4da732e7279bff8971efbf98c0750def2a"
+    },
+    {
+      "category": "html",
+      "id": "form-associated-custom-elements",
+      "title": "Form-Associated Custom Elements",
+      "features": [
+        "Form-associated custom elements"
+      ],
+      "blob": "4f3d2613e522d2c2deffb48d23dea1e447057ad6"
+    },
+    {
+      "category": "html",
+      "id": "html",
+      "title": "HTML",
+      "features": [],
+      "blob": "75b22a024d21fc7cd3ef9a7ab088d32a6612246c"
+    },
+    {
+      "category": "html",
+      "id": "prerendering-custom-elements",
+      "title": "Pre-rendering custom elements",
+      "features": [
+        "Declarative shadow DOM"
+      ],
+      "blob": "dc5355d2cc815f2d9151269d3afeccc3c9931711"
+    },
+    {
+      "category": "html",
+      "id": "shadow-dom",
+      "title": "Shadow DOM, Templates & Slots",
+      "features": [],
+      "blob": "cf902f8393ea02e8cc71f2c04189d42fd77ffe2d"
+    },
+    {
+      "category": "html",
+      "id": "styling-web-components",
+      "title": "Styling Web Components",
+      "features": [
+        "Shadow parts",
+        "Cascade layers",
+        "Container queries (size)"
+      ],
+      "blob": "93fb7dc67aac5c4b9abc69e005d7abb012d5dbcd"
+    },
+    {
+      "category": "html",
+      "id": "web-components",
+      "title": "Web Components Orientation",
+      "features": [],
+      "blob": "0f3b15cfc4ef80f957fc684655d9055b7c0fa1e8"
+    },
+    {
+      "category": "js",
+      "id": "calculate-event-differentials",
+      "title": "Calculating Event Differentials and Formatting Durations with Temporal",
+      "features": [
+        "Intl.DurationFormat"
+      ],
+      "blob": "f40a7c391e58f352acfa65fca362ff8d9b6c3527"
+    },
+    {
+      "category": "js",
+      "id": "capture-location-agnostic-data",
+      "title": "Capturing Location-Agnostic Data and Partial Dates with Temporal",
+      "features": [],
+      "blob": "98cb37c9f24461c73163ee86ba51c9f726d33594"
+    },
+    {
+      "category": "js",
+      "id": "coordinate-global-events",
+      "title": "Coordinating Global Events with Temporal",
+      "features": [],
+      "blob": "83a5271f853667e44d09efdda5a520da8f1ad855"
+    },
+    {
+      "category": "js",
+      "id": "js",
+      "title": "JavaScript",
+      "features": [],
+      "blob": "3945f6ca44653d925bafe7bf6cce092bb9a0e585"
+    },
+    {
+      "category": "js",
+      "id": "sort-high-precision-timestamps",
+      "title": "Sorting High-Precision Timestamps with Temporal.Instant",
+      "features": [],
+      "blob": "95d88de1dd1dd154883fa813d0b4b57fe93b829b"
+    },
+    {
+      "category": "js",
+      "id": "support-global-calendar-systems",
+      "title": "Supporting Global Calendar Systems with Temporal",
+      "features": [],
+      "blob": "cc60f869514485af8e9dc5b67229e737b544128c"
+    },
+    {
+      "category": "performance",
+      "id": "batch-analytics-events",
+      "title": "Debounce and batch multiple analytics events",
+      "features": [],
+      "blob": "a5ca12cac9bc17d452ebf5c76f9d9c509d17569f"
+    },
+    {
+      "category": "performance",
+      "id": "break-up-long-tasks",
+      "title": "Break Up Long Tasks",
+      "features": [],
+      "blob": "d6346a92594ee2d645ac13799ed8c5cdc45a8d23"
+    },
+    {
+      "category": "performance",
+      "id": "calculate-total-foreground-time",
+      "title": "Calculate total foreground time",
+      "features": [],
+      "blob": "d24cb256dec3919a10fbe1b4ea55f7c398971eed"
+    },
+    {
+      "category": "performance",
+      "id": "conditional-async-dependencies",
+      "title": "Conditional Async Dependencies",
+      "features": [
+        "Top-level await"
+      ],
+      "blob": "a7c5445aeb0d705ec217c5b0c1267f33dd64e2e3"
+    },
+    {
+      "category": "performance",
+      "id": "custom-ml-model-inference",
+      "title": "Running custom machine learning models in the browser",
+      "features": [
+        "Float16Array",
+        "JavaScript modules in workers"
+      ],
+      "blob": "356c192e1dc4c7e60dddc1b2004a64b4155a787f"
+    },
+    {
+      "category": "performance",
+      "id": "data-parallel-computation",
+      "title": "Running parallel computations on the GPU",
+      "features": [
+        "JavaScript modules in workers",
+        "Fixed-width SIMD (WebAssembly)"
+      ],
+      "blob": "889852bb7f7257a156f962a4c9bb3d4b75de0cc5"
+    },
+    {
+      "category": "performance",
+      "id": "defer-rendering-heavy-content",
+      "title": "Defer rendering heavy content",
+      "features": [
+        "content-visibility"
+      ],
+      "blob": "4a8c54894ddd13d62182f777048c91f43b9e3023"
+    },
+    {
+      "category": "performance",
+      "id": "defer-work-until-scroll-ends",
+      "title": "Defer Work Until Scroll Ends",
+      "features": [
+        "scrollend"
+      ],
+      "blob": "44caa622d4b50b1d3826b380fc068dca1ecfabd8"
+    },
+    {
+      "category": "performance",
+      "id": "deliver-optimized-decorative-images",
+      "title": "Deliver Optimized Decorative Images",
+      "features": [
+        "image-set()"
+      ],
+      "blob": "d31dad97952f2146296fe697c88777a75d3af759"
+    },
+    {
+      "category": "performance",
+      "id": "deprioritize-background-fetches",
+      "title": "Deprioritize background fetches",
+      "features": [
+        "Fetch priority"
+      ],
+      "blob": "f0dc0a7a58fcb1061d543735a4a5a41050bdbdb0"
+    },
+    {
+      "category": "performance",
+      "id": "detect-initial-visibility-state",
+      "title": "Detect Initial Visibility State",
+      "features": [],
+      "blob": "30f82a552a1a9b7584fd1b7923ab91776f8f09dd"
+    },
+    {
+      "category": "performance",
+      "id": "efficient-background-processing",
+      "title": "Efficient Background Processing",
+      "features": [
+        "content-visibility"
+      ],
+      "blob": "fe59af2fadf3d33b7584201559657e56287642bf"
+    },
+    {
+      "category": "performance",
+      "id": "faster-spa-view-transitions",
+      "title": "Faster SPA View Transitions via State Caching",
+      "features": [
+        "content-visibility"
+      ],
+      "blob": "f2b0889047701d1b95bad5a3c7d792157fb41c18"
+    },
+    {
+      "category": "performance",
+      "id": "flicker-free-client-side-ab-testing",
+      "title": "Flicker-Free Client-Side A/B Testing",
+      "features": [],
+      "blob": "37233117916a61829e87d047803856b231f265d5"
+    },
+    {
+      "category": "performance",
+      "id": "full-session-analytics",
+      "title": "Reliably measure full-session analytics and telemetry",
+      "features": [],
+      "blob": "584e3277af9abbce6dbeea71c7bc300f23f229aa"
+    },
+    {
+      "category": "performance",
+      "id": "identify-heavy-scripts",
+      "title": "Identify heavy-running JavaScript",
+      "features": [],
+      "blob": "ce45e1eece014aedda14c337038711606d5b971b"
+    },
+    {
+      "category": "performance",
+      "id": "identify-inp-causes",
+      "title": "Identify causes of poor INP",
+      "features": [
+        "Event timing performance entries"
+      ],
+      "blob": "e7f1170e3e6b7892c9f34d84cd897358213e106c"
+    },
+    {
+      "category": "performance",
+      "id": "improve-next-page-load-performance",
+      "title": "Improve next page load performance",
+      "features": [],
+      "blob": "8d467f3dc561140982b342d2417c6d8593c2372e"
+    },
+    {
+      "category": "performance",
+      "id": "interaction-paint-timing",
+      "title": "Measure interaction and soft-navigation paint timing",
+      "features": [],
+      "blob": "b0bfc4a87421aa49e2fd3d2475be35abd333e8ef"
+    },
+    {
+      "category": "performance",
+      "id": "interactions-in-complex-layouts",
+      "title": "Optimizing Interactions in Complex Layouts",
+      "features": [
+        "content-visibility"
+      ],
+      "blob": "77173f4628937dfc6bd4d933f42500d8ef381440"
+    },
+    {
+      "category": "performance",
+      "id": "large-scene-rendering",
+      "title": "Rendering scenes with thousands of different objects",
+      "features": [],
+      "blob": "c00b35d91b06f15eb42472f7bb3ef4d746f2c30a"
+    },
+    {
+      "category": "performance",
+      "id": "lazy-load-video-and-audio",
+      "title": "Lazy load video and audio",
+      "features": [],
+      "blob": "de639ddc74cf21a4cdc64ac8e555cbb1c283e9cd"
+    },
+    {
+      "category": "performance",
+      "id": "optimize-image-priority",
+      "title": "Optimize image priority",
+      "features": [
+        "Fetch priority"
+      ],
+      "blob": "c07bf3f6f949b4621431a264a5442a16c93e6149"
+    },
+    {
+      "category": "performance",
+      "id": "optimize-preload-priority",
+      "title": "Optimize preload priority",
+      "features": [
+        "Fetch priority"
+      ],
+      "blob": "cf317756974879972d98fd5a2c3f5415ecdd4b1c"
+    },
+    {
+      "category": "performance",
+      "id": "optimize-script-priority",
+      "title": "Optimize script priority",
+      "features": [
+        "Fetch priority"
+      ],
+      "blob": "ed5cad7e205d5d9ee2cf6b1090a3fc8be7efa95e"
+    },
+    {
+      "category": "performance",
+      "id": "out-of-order-html-streaming",
+      "title": "Out-of-Order (OOO) HTML Streaming",
+      "features": [],
+      "blob": "d905eb96c3ca5a261f3f7fbae90fdb18ad0329bb"
+    },
+    {
+      "category": "performance",
+      "id": "performance",
+      "title": "Performance",
+      "features": [],
+      "blob": "59151f969379bca9f4bc173ee35cb4d2d8c4f43b"
+    },
+    {
+      "category": "performance",
+      "id": "resolution-optimized-pseudo-elements",
+      "title": "Resolution Optimized Pseudo Elements",
+      "features": [
+        "image-set()"
+      ],
+      "blob": "da5f76d545f9b5b508195b3483b0d804abbf80aa"
+    },
+    {
+      "category": "performance",
+      "id": "schedule-tasks-by-priority",
+      "title": "Schedule Tasks By Priority",
+      "features": [],
+      "blob": "06d76fbc78caf0302c223c248da3e1d186dadd0a"
+    },
+    {
+      "category": "privacy",
+      "id": "privacy",
+      "title": "Web Privacy Guidelines for Developers",
+      "features": [],
+      "blob": "edfe9199cca164417ff33c75354bbdd8eb2f0659"
+    },
+    {
+      "category": "pwa",
+      "id": "install-web-app",
+      "title": "Installing web applications",
+      "features": [],
+      "blob": "68aefd1a744c10deab10e1c867eef693b1ad12d2"
+    },
+    {
+      "category": "pwa",
+      "id": "migrate-web-app-origin",
+      "title": "Migrating the Origin of an Installed Web App",
+      "features": [],
+      "blob": "078ba7c06a142ffa7f94dca63345a7ff69f3c600"
+    },
+    {
+      "category": "security",
+      "id": "client-side-encryption",
+      "title": "Encrypt data client-side with WebCrypto",
+      "features": [
+        "Web Cryptography"
+      ],
+      "blob": "54da430e67e2d2f042e5e74a4368167156e07275"
+    },
+    {
+      "category": "security",
+      "id": "digital-signatures",
+      "title": "Sign and verify data with WebCrypto",
+      "features": [
+        "Web Cryptography"
+      ],
+      "blob": "f571d92d69e930a61dc510571074ef78e91549a5"
+    },
+    {
+      "category": "security",
+      "id": "local-network-access",
+      "title": "Local Network Access",
+      "features": [],
+      "blob": "59c5d04164d1bee8d64e8c4b476e510ab23dacb5"
+    },
+    {
+      "category": "security",
+      "id": "passkey-authentication",
+      "title": "Passkey Authentication",
+      "features": [
+        "the api.PublicKeyCredential.getClientCapabilities_static capability",
+        "the api.PublicKeyCredential.parseRequestOptionsFromJSON_static capability"
+      ],
+      "blob": "05d89e4b87a60324140733da65dc18eb9cac05e4"
+    },
+    {
+      "category": "security",
+      "id": "passkey-conditional-create",
+      "title": "Passkey Conditional Create (Post-Login Promotion)",
+      "features": [
+        "the api.PublicKeyCredential.getClientCapabilities_static capability",
+        "the api.PublicKeyCredential.parseCreationOptionsFromJSON_static capability"
+      ],
+      "blob": "2a05eff9a3d10f2b8529cc23f798accbfc1562b2"
+    },
+    {
+      "category": "security",
+      "id": "passkey-management",
+      "title": "Passkey Management",
+      "features": [
+        "the api.PublicKeyCredential.getClientCapabilities_static capability"
+      ],
+      "blob": "65e33d47a4bf1bc020e4d98480077a4c264902c4"
+    },
+    {
+      "category": "security",
+      "id": "passkey-reauthentication",
+      "title": "Passkey Reauthentication",
+      "features": [
+        "the api.PublicKeyCredential.getClientCapabilities_static capability",
+        "the api.PublicKeyCredential.parseRequestOptionsFromJSON_static capability"
+      ],
+      "blob": "64b1a77a7d7d75878647e8ae2232a3996caa6c8e"
+    },
+    {
+      "category": "security",
+      "id": "passkey-registration",
+      "title": "Passkey Registration",
+      "features": [
+        "the api.PublicKeyCredential.parseCreationOptionsFromJSON_static capability"
+      ],
+      "blob": "1e75e52930792783f39b836bdbe0aa7c21754bba"
+    },
+    {
+      "category": "security",
+      "id": "passkeys",
+      "title": "Passkeys Orientation",
+      "features": [],
+      "blob": "dfb9a57b0ff98492b8989376b68f274caf4451d1"
+    },
+    {
+      "category": "security",
+      "id": "quick-sign-ins",
+      "title": "Quick sign-ins with immediate UI mode",
+      "features": [
+        "the api.PublicKeyCredential.getClientCapabilities_static capability",
+        "the api.PublicKeyCredential.parseRequestOptionsFromJSON_static capability"
+      ],
+      "blob": "251aa8920bec3f39e797e2704f750046df02c399"
+    },
+    {
+      "category": "security",
+      "id": "restrict-outbound-connections",
+      "title": "Restrict outbound network connections with Connection Allowlists",
+      "features": [],
+      "blob": "1e83d1ae498fa6f29b443a0ebe5cf867d379eaf2"
+    },
+    {
+      "category": "security",
+      "id": "sanitize-untrusted-html",
+      "title": "Sanitizing Untrusted HTML",
+      "features": [],
+      "blob": "3d92851b72c9cd511fd529498ce33f3d12d7b098"
+    },
+    {
+      "category": "security",
+      "id": "secure-external-subresources",
+      "title": "Secure external subresources with Subresource Integrity, CORS, and Referrer Policy",
+      "features": [],
+      "blob": "464250a9310f8367b2ca4fe4a76198d3cfbca6f7"
+    },
+    {
+      "category": "security",
+      "id": "security",
+      "title": "Web Security",
+      "features": [],
+      "blob": "b0b6529a37c2105674e1fe07137e856f884221fe"
+    },
+    {
+      "category": "security",
+      "id": "trusted-types",
+      "title": "Prevent DOM-based XSS attacks with Trusted Types",
+      "features": [
+        "Trusted types"
+      ],
+      "blob": "121c918bd525eecae9d91f7ebb0f6f50bb1f20d6"
+    },
+    {
+      "category": "security",
+      "id": "validate-origins",
+      "title": "Compare and validate web origins and sites",
+      "features": [],
+      "blob": "c3bafd1c31f89f41654fa76d0aaad34bbe1e8171"
+    },
+    {
+      "category": "security",
+      "id": "verify-email-ownership",
+      "title": "Verify email address ownership",
+      "features": [],
+      "blob": "50b1542b16ede39cbf7739bee59314dd9102b8f3"
+    },
+    {
+      "category": "ui-atoms",
+      "id": "carousel-slide-effects",
+      "title": "Build Carousel Slide Effects",
+      "features": [
+        "Scroll-driven animations"
+      ],
+      "blob": "3c570bf9ee7239a1518c5c24c96a9765c8650b6b"
+    },
+    {
+      "category": "ui-atoms",
+      "id": "component-specific-light-dark-theme",
+      "title": "Component-specific light/dark themes",
+      "features": [
+        "color-scheme",
+        "light-dark()"
+      ],
+      "blob": "94c518c2a758548005733210dc892c9d05c12af6"
+    },
+    {
+      "category": "ui-atoms",
+      "id": "icons",
+      "title": "Using and managing icons",
+      "features": [
+        "Registered custom properties",
+        "Container style queries"
+      ],
+      "blob": "19c357184f0e126ece3a59a7b011936389f3a362"
+    },
+    {
+      "category": "ui-atoms",
+      "id": "position-aware-tooltips",
+      "title": "Position Aware Tooltips",
+      "features": [
+        "Popover"
+      ],
+      "blob": "310b1c236485617a8c1baa1064d6bdf15afe6171"
+    },
+    {
+      "category": "ui-atoms",
+      "id": "pull-to-reveal",
+      "title": "Pull to Reveal",
+      "features": [],
+      "blob": "42bb5314e1c11468994629b3d4b003263722daa4"
+    },
+    {
+      "category": "ui-atoms",
+      "id": "responsive-table",
+      "title": "Responsive tables",
+      "features": [],
+      "blob": "61fc1cf57470beb550b96226223c859d3ea3b237"
+    },
+    {
+      "category": "ui-atoms",
+      "id": "scroll-position-aware-elements",
+      "title": "Scroll Position Aware Elements",
+      "features": [],
+      "blob": "97ef66d92d8763c19ee73f469933a79d8bc0c8f7"
+    },
+    {
+      "category": "ui-atoms",
+      "id": "scroll-progress-indicator",
+      "title": "Build a Scroll Progress Indicator",
+      "features": [
+        "Scroll-driven animations"
+      ],
+      "blob": "c4e97fcf5a5cce98f352e947f9b778030bc56d2b"
+    },
+    {
+      "category": "ui-atoms",
+      "id": "scrollability-affordance-hints",
+      "title": "Scrollability Affordance Hints",
+      "features": [
+        "Scroll-driven animations"
+      ],
+      "blob": "0807b7c8c3a3a8ddb5191c46e7cbe5560b97aff1"
+    },
+    {
+      "category": "ui-atoms",
+      "id": "shrinking-header-on-scroll",
+      "title": "Shrinking header on scroll",
+      "features": [
+        "Scroll-driven animations"
+      ],
+      "blob": "28878eea0674f3a0ee5e01540ae8fda51fa6d355"
+    },
+    {
+      "category": "ui-atoms",
+      "id": "single-line-overflow",
+      "title": "Single-line text overflow",
+      "features": [
+        "Scroll-driven animations",
+        "Container style queries",
+        "Container queries (size)",
+        "Masks"
+      ],
+      "blob": "3b000e5ef68a267be2f0ceea13f9462f8ec7112a"
+    },
+    {
+      "category": "ui-atoms",
+      "id": "state-aware-sticky-headers",
+      "title": "State-Aware Sticky Headers",
+      "features": [],
+      "blob": "1cadea81e67661b32b01751ebc605d22b87331b8"
+    },
+    {
+      "category": "ui-atoms",
+      "id": "viewport-aware-dropdowns",
+      "title": "Viewport-Aware Dropdowns",
+      "features": [
+        "Popover"
+      ],
+      "blob": "7eb8eb25794ac93bf6256a7d35642934544ef103"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "2d-panning",
+      "title": "Two-Dimensional Panning",
+      "features": [],
+      "blob": "ff9143d69e60418cc0d8be877c02d8df7ba67e2d"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "anchor-positioning-tab-underline",
+      "title": "Anchor Positioning Tab Underline",
+      "features": [
+        "the css.types.anchor capability"
+      ],
+      "blob": "9db25f0470be39f7daabf5a39fd52db36d4b9dad"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "animate-element-entry-exit",
+      "title": "Animate Element Entry and Exit",
+      "features": [
+        "@starting-style",
+        "transition-behavior"
+      ],
+      "blob": "5095af15d71fd8e82e4fc1fcc7e2d980f6a793b0"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "animate-to-from-top-layer",
+      "title": "Animate Elements To and From Top Layer",
+      "features": [
+        "@starting-style",
+        "transition-behavior",
+        "Popover"
+      ],
+      "blob": "bae644c412350ebd01d24de6ac98bd6857b8ddc5"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "carousel-snap-highlights",
+      "title": "Carousel Snap Highlights",
+      "features": [],
+      "blob": "f90c76638ccc407fc0a0d717d556dfcdab9ca2a8"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "consistent-cross-document-transitions",
+      "title": "Consistent Cross-Document Transitions",
+      "features": [],
+      "blob": "3998f7e2c3b2e841cf06382e02556337dbfb9604"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "cross-document-transitions",
+      "title": "Cross-Document Transitions",
+      "features": [
+        "View transitions",
+        "Navigation API"
+      ],
+      "blob": "fe30d7c87d746667a8473843599d72a74ee4ffa8"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "custom-button-actions",
+      "title": "Custom Button Actions",
+      "features": [
+        "Invoker commands"
+      ],
+      "blob": "3d5ef488b2e3a8ec70ee511a3a8b401777de49e5"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "declarative-dialog-popover-control",
+      "title": "Declarative Dialog and Popover Control",
+      "features": [
+        "Invoker commands",
+        "Popover"
+      ],
+      "blob": "3611fc21a4d8723b47739ec9f18b89e604ad5b9f"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "directional-navigation-transitions",
+      "title": "Directional Navigation Transitions",
+      "features": [
+        "View transitions",
+        "Active view transition"
+      ],
+      "blob": "1969eb07257614e4f5fea076379a633c9ef4194b"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "drag-and-drop",
+      "title": "Rearrange Items with Drag and Drop",
+      "features": [],
+      "blob": "5538fae80f544f828e769f604d0b1a5c225fbe6f"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "drag",
+      "title": "Build a Draggable Element",
+      "features": [],
+      "blob": "9ca5d01b72353e2a1308a07cfdce71ab3ccfc84f"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "dynamic-sibling-animations",
+      "title": "Creating a stagger animation",
+      "features": [
+        "sibling-count() and sibling-index()"
+      ],
+      "blob": "01d9c6cbb15e64ff19798c19a22943bcf1e067e3"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "dynamic-sort",
+      "title": "Handling dynamic user-triggered changes to sort order",
+      "features": [
+        "View transitions"
+      ],
+      "blob": "e29f5afb748f4660f310970f8a6c31f6888886ac"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "group-element-transitions",
+      "title": "Smoothly rearrange cards, lists, and groups of elements on add, remove, or reorder",
+      "features": [
+        "View transitions",
+        "view-transition-class"
+      ],
+      "blob": "be67fe38be82afc8053858210b5e2a66ab9f70e8"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "highlight-text-ranges",
+      "title": "Highlight Text Ranges",
+      "features": [
+        "Custom highlights"
+      ],
+      "blob": "8a68dd656fa375b3a480211c0f57d519bfefcd22"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "interactive-content-reveal",
+      "title": "Interactive Content Reveal",
+      "features": [
+        "Registered custom properties",
+        "Masks"
+      ],
+      "blob": "249a3e0a6e5d6989ee5aefeec59399ef89204c30"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "interest-triggered-action-previews",
+      "title": "Interest Triggered Action Previews",
+      "features": [],
+      "blob": "f00a094ee8fc9f623b0bf92c3a3b52814e08a2f5"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "light-dismiss-a-dialog",
+      "title": "Light-Dismiss a Dialog",
+      "features": [],
+      "blob": "6fef5fa957ad0512ff7949e0e235d730788b74d7"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "motion",
+      "title": "Motion",
+      "features": [],
+      "blob": "b76a9351e2415ecd49efe04ab0b741f40caf34d0"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "move-dom-element-without-losing-state",
+      "title": "Move DOM Element Without Losing State",
+      "features": [],
+      "blob": "54097376c1845963ccc6028b77d5657f53eaf90f"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "parallax-scroll-effects",
+      "title": "Build a Parallax Effect on Scroll",
+      "features": [
+        "Scroll-driven animations"
+      ],
+      "blob": "6a0175d0ebd139177d278f7bf58180feefbd34d9"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "persistent-top-layer-ui",
+      "title": "Persistent Top Layer UI",
+      "features": [],
+      "blob": "cc695f026fce35673832f965a39de4900117dff3"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "physics-based-easing",
+      "title": "Physics Based Easing",
+      "features": [
+        "linear() easing"
+      ],
+      "blob": "e7276daa3c7b5bd5c1b86bdbb8a73049bda2dc2b"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "platform-controls-dismiss-dialog",
+      "title": "Platform Controls Dismiss Dialog",
+      "features": [],
+      "blob": "f5432c6774d259812925cf4b2ee0f716b44bc7df"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "prevent-page-scroll-under-modal-dialog",
+      "title": "Prevent the Page Underneath a Modal Dialog from Scrolling",
+      "features": [],
+      "blob": "93bcfbdca9d7713c92271ad0f61aeabc81f528b5"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "same-document-transitions",
+      "title": "Same Document Transitions",
+      "features": [
+        "View transitions"
+      ],
+      "blob": "281acc653aa4fc0170460f303dac232341d3db43"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "scoped-component-transitions",
+      "title": "Scoped Component Transitions",
+      "features": [
+        "View transitions"
+      ],
+      "blob": "98e4f8387c1fc3bad525adc4944a25c5f37a33fd"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "scroll-completion-effects",
+      "title": "Triggering Effects After Programmatic Scrolling Completes",
+      "features": [],
+      "blob": "b501a5e30eb5a0d9c9d17c079dfe6f160266f4eb"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "scroll-entry-exit-effects",
+      "title": "Add entry and exit effects to elements as they enter or exit the scrollport",
+      "features": [
+        "Scroll-driven animations"
+      ],
+      "blob": "1d323045be8e2e5275c3da181afce6ae2684bede"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "scroll-snap-realtime-feedback",
+      "title": "Scroll Snap Real-Time Feedback",
+      "features": [
+        "Scroll snap"
+      ],
+      "blob": "da159df10d65514bb9eeddc2d00f006eeae93f3d"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "scroll-snap-state-sync",
+      "title": "Scroll Snap State Sync",
+      "features": [],
+      "blob": "c23b5c40b589eafe4588fdafefb90274c4e31098"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "scroll-target-on-load",
+      "title": "Set a scroll target for the initial render",
+      "features": [],
+      "blob": "242182d651f204f915045ed3b99d5633fb8828ef"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "scrollytelling",
+      "title": "Scrollytelling",
+      "features": [
+        "Scroll-driven animations"
+      ],
+      "blob": "afc40ce2f1d9c9b04a72edabc97d8771f5191dd2"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "search-hidden-content",
+      "title": "Search hidden content",
+      "features": [
+        "<details>"
+      ],
+      "blob": "a4107428dc45c6debc1ce18307657705ce98f767"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "sortable-table",
+      "title": "Sortable Table",
+      "features": [
+        "Invoker commands"
+      ],
+      "blob": "92329e484637910e44079e1f5f21fb6e6e033e75"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "spatial-navigation",
+      "title": "Spatial Navigation (Directional Keypad Focus)",
+      "features": [],
+      "blob": "38c9dd49617fba0999c68038a2c35c5225ad7c50"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "swipe-to-remove",
+      "title": "Swipe to remove",
+      "features": [
+        "Scroll snap",
+        "Intersection observer",
+        "MutationObserver",
+        "Resize observer",
+        "Web animations",
+        "scrollbar-width"
+      ],
+      "blob": "2a6fcf5bb0ebb2e0c521a7b1ae3c0d6afbaacb5a"
+    },
+    {
+      "category": "ui-behaviors",
+      "id": "swipe-to-reveal",
+      "title": "Swipe to reveal",
+      "features": [
+        "Scroll snap",
+        "scrollbar-width"
+      ],
+      "blob": "b6b9975c56478cdea85d548968f06d4367d374a5"
+    },
+    {
+      "category": "ui-components",
+      "id": "accordion",
+      "title": "Accordion",
+      "features": [
+        "Mutually exclusive <details> elements",
+        "Invoker commands",
+        "::details-content",
+        "transition-behavior"
+      ],
+      "blob": "bb969b7abd1c0d9ea7aa15a5b01bad76246e19b5"
+    },
+    {
+      "category": "ui-components",
+      "id": "app-menus",
+      "title": "Build an application menu bar",
+      "features": [
+        "Popover",
+        "the css.properties.position-area capability",
+        "ToggleEvent source",
+        "Invoker commands",
+        ":has()",
+        "abs() and sign()"
+      ],
+      "blob": "9650fc7a15aa72101a3a2944b98127849f8a5c23"
+    },
+    {
+      "category": "ui-components",
+      "id": "breadcrumbs",
+      "title": "Build breadcrumbs",
+      "features": [
+        "sibling-count() and sibling-index()"
+      ],
+      "blob": "0ddd4cb8d695c8919269c950165cff262ce22fc1"
+    },
+    {
+      "category": "ui-components",
+      "id": "card",
+      "title": "Build a Card",
+      "features": [],
+      "blob": "81fb9732532c56f07b289dddd9a0b9e327e5d1ea"
+    },
+    {
+      "category": "ui-components",
+      "id": "carousel",
+      "title": "Build a carousel",
+      "features": [
+        "scroll-behavior",
+        "scrollend",
+        "Scroll snap",
+        "sibling-count() and sibling-index()",
+        "Scroll-driven animations"
+      ],
+      "blob": "9867cfd054ba30df8c4fa1ef409dbb31527e897a"
+    },
+    {
+      "category": "ui-components",
+      "id": "checkbox",
+      "title": "Styling Checkboxes",
+      "features": [
+        "Masks"
+      ],
+      "blob": "6b828c1296c2bb2fbe62a60500f8533cb219b1bd"
+    },
+    {
+      "category": "ui-components",
+      "id": "context-menu",
+      "title": "Context Menu",
+      "features": [
+        "Popover",
+        "Invoker commands",
+        "ToggleEvent source"
+      ],
+      "blob": "412e5924ca5b11128084096755682ff0205e58c1"
+    },
+    {
+      "category": "ui-components",
+      "id": "copy-button",
+      "title": "Copy button",
+      "features": [
+        "Invoker commands",
+        "the api.Clipboard.writeText capability",
+        "Popover"
+      ],
+      "blob": "5f8d39ec6db3564800b2cbc5480d456aa41af14d"
+    },
+    {
+      "category": "ui-components",
+      "id": "dark-mode-toggle",
+      "title": "Dark mode toggles",
+      "features": [],
+      "blob": "cec6288b60fc3bc74a38c395bc8648083bd03415"
+    },
+    {
+      "category": "ui-components",
+      "id": "dialog",
+      "title": "Dialog",
+      "features": [
+        "Invoker commands",
+        "Popover"
+      ],
+      "blob": "b23c8941c64ff0643f43d52cc40f6bc9ed418a19"
+    },
+    {
+      "category": "ui-components",
+      "id": "hovercard",
+      "title": "Build an interactive hovercard",
+      "features": [
+        "Popover"
+      ],
+      "blob": "543ee47273dffc4a63aeefb2df6e7d3b93382dab"
+    },
+    {
+      "category": "ui-components",
+      "id": "menu",
+      "title": "Build a popup menu",
+      "features": [
+        "Popover",
+        "the css.properties.position-area capability",
+        "ToggleEvent source",
+        "Invoker commands",
+        ":has()",
+        "abs() and sign()"
+      ],
+      "blob": "bdac0a27849ba791aef77dd8fb760ae9ecf9d76c"
+    },
+    {
+      "category": "ui-components",
+      "id": "navbar",
+      "title": "Responsive Site Navigation",
+      "features": [
+        "Popover",
+        "the css.types.anchor capability",
+        "@starting-style",
+        "transition-behavior",
+        "content-visibility"
+      ],
+      "blob": "381dfb29616c76809440064b64d23f712f40e7dc"
+    },
+    {
+      "category": "ui-components",
+      "id": "navigation-drawer",
+      "title": "Navigation Drawer",
+      "features": [
+        "Scroll snap",
+        "Intersection observer",
+        "Scroll-driven animations",
+        "Registered custom properties",
+        "the api.HTMLElement.showPopover capability",
+        "inert"
+      ],
+      "blob": "6c5a6abb18ac3b01438fa04cbd2684a120cbcd97"
+    },
+    {
+      "category": "ui-components",
+      "id": "persistent-app-tours",
+      "title": "Creating Persistent App Tours",
+      "features": [
+        "Popover"
+      ],
+      "blob": "c0317d144a6f7237dbfa934710e77b4307fa1d59"
+    },
+    {
+      "category": "ui-components",
+      "id": "persistent-toast-notifications",
+      "title": "Creating Toast Notifications",
+      "features": [
+        "Popover",
+        "ariaNotify()"
+      ],
+      "blob": "f7947e3b9dfcf5172d2ee822d466e4449bd3fbdd"
+    },
+    {
+      "category": "ui-components",
+      "id": "progress-ring",
+      "title": "Progress ring",
+      "features": [
+        "Registered custom properties"
+      ],
+      "blob": "85982fa9ae589bc03ce207a960e318e3f6d06896"
+    },
+    {
+      "category": "ui-components",
+      "id": "progress",
+      "title": "Build a Styled Progress Bar",
+      "features": [
+        "revert-rule"
+      ],
+      "blob": "b71747baa3000036a51c2565c52cf5ecf7144f80"
+    },
+    {
+      "category": "ui-components",
+      "id": "scrollspy",
+      "title": "Build a Scrollspy Navigation",
+      "features": [],
+      "blob": "1bf1a499ccbb55dfa75fcffc2a61706693c2c9bf"
+    },
+    {
+      "category": "ui-components",
+      "id": "skeleton",
+      "title": "Skeleton loading pattern",
+      "features": [
+        "shape()"
+      ],
+      "blob": "acd47658b454746d9b6ee7d04a51166351d7764f"
+    },
+    {
+      "category": "ui-components",
+      "id": "spinner",
+      "title": "Loading spinner",
+      "features": [
+        "Registered custom properties"
+      ],
+      "blob": "0c204ecf4d6e2646657fc7424e6031e2c40e0817"
+    },
+    {
+      "category": "ui-components",
+      "id": "stack-drill-down",
+      "title": "Stack Drill Down",
+      "features": [
+        "Scroll snap",
+        "Intersection observer",
+        "inert",
+        "Scroll-driven animations"
+      ],
+      "blob": "29da23ab027279e7fa717e62545ffee9858bacc8"
+    },
+    {
+      "category": "ui-components",
+      "id": "tabs",
+      "title": "Tabbed interfaces",
+      "features": [
+        "Scroll-driven animations"
+      ],
+      "blob": "e3501e55e2e7602474b1ea4637490fa4256421ff"
+    },
+    {
+      "category": "ui-components",
+      "id": "toolbar",
+      "title": "Build a toolbar",
+      "features": [
+        "Popover",
+        "the api.Clipboard.writeText capability",
+        "the css.properties.position-area capability"
+      ],
+      "blob": "7eaec37eda4239ff0e1d47941dcbc48337e80191"
+    },
+    {
+      "category": "ui-components",
+      "id": "tooltip",
+      "title": "Show a tooltip when hovering",
+      "features": [
+        "Popover"
+      ],
+      "blob": "75772e615313b20f34d41df2dc5d9269ab38acfc"
+    },
+    {
+      "category": "user-experience",
+      "id": "content-first-noise-reduction",
+      "title": "Maximize content and reduce noise",
+      "features": [
+        "Popover",
+        "Invoker commands"
+      ],
+      "blob": "57dc0343fe5031aa731499ca65dd137bad23be05"
+    },
+    {
+      "category": "user-experience",
+      "id": "form-factor-adaptation",
+      "title": "Adapt to the form factor",
+      "features": [
+        "text-wrap"
+      ],
+      "blob": "185e1bb02184f5b28c0498aa3ffadca61d8720ef"
+    },
+    {
+      "category": "user-experience",
+      "id": "natural-interactions",
+      "title": "Implement natural interactions",
+      "features": [
+        "Popover",
+        "the html.elements.button.popovertarget.implicit_anchor_reference capability",
+        "linear() easing"
+      ],
+      "blob": "e52b86c304b70066d392d8fe2ba544fc0315d9fd"
+    },
+    {
+      "category": "visual-design",
+      "id": "adapt-scrollbar-to-contrast-preferences",
+      "title": "Adapt scrollbar to high-contrast preferences",
+      "features": [
+        "scrollbar-color"
+      ],
+      "blob": "d01e348e3701968c5b1cd1baae506d9461e79817"
+    },
+    {
+      "category": "visual-design",
+      "id": "apply-webgl-shaders",
+      "title": "Apply WebGL shaders to HTML content",
+      "features": [],
+      "blob": "b3555287792329efa577b202c1f75e5e7bc16765"
+    },
+    {
+      "category": "visual-design",
+      "id": "browser-ui-theming",
+      "title": "Theming browser-generated UI",
+      "features": [],
+      "blob": "aca32caf16bdbdcc6dc3a77f0b6ac83699a1ab98"
+    },
+    {
+      "category": "visual-design",
+      "id": "color",
+      "title": "Color",
+      "features": [],
+      "blob": "8ada8bd8fdb92623602c4bcd3ef4c88fec3fcfef"
+    },
+    {
+      "category": "visual-design",
+      "id": "complex-shapes",
+      "title": "Complex Shapes",
+      "features": [
+        "Masks"
+      ],
+      "blob": "880ba3af9fae89f0e8df72eb94f221cd501befe8"
+    },
+    {
+      "category": "visual-design",
+      "id": "contrast-color",
+      "title": "Ensure text readability with dynamic background colors",
+      "features": [
+        "contrast-color()",
+        "Relative colors",
+        "Text stroke and fill  (compatibility prefixes)",
+        "paint-order",
+        "SVG filters"
+      ],
+      "blob": "c17af71fb684d48a51aedf66bfefef8cb9055be9"
+    },
+    {
+      "category": "visual-design",
+      "id": "custom-text-decorations",
+      "title": "Custom text decorations",
+      "features": [
+        "text-decoration-skip-ink"
+      ],
+      "blob": "dd5b0bcd4693353ef1ab6042fd2236ddf3a90484"
+    },
+    {
+      "category": "visual-design",
+      "id": "customize-scrollbar-color-and-thickness",
+      "title": "Customize the color or thickness of a scrollbar",
+      "features": [
+        "scrollbar-width",
+        "scrollbar-color"
+      ],
+      "blob": "9232910108749e70df6217747872d363942a3364"
+    },
+    {
+      "category": "visual-design",
+      "id": "dark-mode",
+      "title": "Dark mode",
+      "features": [
+        "color-scheme",
+        "light-dark()",
+        "light-dark() image values",
+        "the css.types.gradient.linear-gradient.single_color_stop capability",
+        "scrollbar-color"
+      ],
+      "blob": "807713b63d222f6212c8a6321d6cb5c81bb89cb9"
+    },
+    {
+      "category": "visual-design",
+      "id": "element-shape",
+      "title": "Non-rectangular element shapes",
+      "features": [
+        "shape()"
+      ],
+      "blob": "33a42da7a4f5143a1e014333a648a9a3efcaf54f"
+    },
+    {
+      "category": "visual-design",
+      "id": "equal-width-text-lines",
+      "title": "Equal-Width Text Lines",
+      "features": [
+        "text-wrap"
+      ],
+      "blob": "d9776eed93a96e199c5c8c44242356dcf16890b5"
+    },
+    {
+      "category": "visual-design",
+      "id": "export-html-media-from-canvas",
+      "title": "Export HTML content from canvas",
+      "features": [],
+      "blob": "3bbad4047bdf10cf32556fbf1e49153d68c0474d"
+    },
+    {
+      "category": "visual-design",
+      "id": "expose-canvas-content-to-browser-features",
+      "title": "Expose canvas content to browser features",
+      "features": [],
+      "blob": "b8f716a3ff84e89179fd5069a9afe28d7e9a8a28"
+    },
+    {
+      "category": "visual-design",
+      "id": "improve-text-layout-and-legibility",
+      "title": "Improve Text Layout and Legibility",
+      "features": [
+        "text-wrap"
+      ],
+      "blob": "2d3737f66bcd643f9b92af49168746061f22b11b"
+    },
+    {
+      "category": "visual-design",
+      "id": "interactive-content-in-3d-scenes",
+      "title": "Enable interactive HTML content in 3D scenes",
+      "features": [],
+      "blob": "733ed31c85c7b86d4237c2a4871479c1f259da31"
+    },
+    {
+      "category": "visual-design",
+      "id": "precise-text-alignment",
+      "title": "Precise Text Alignment",
+      "features": [],
+      "blob": "b45f5f29ff5abe0f013a562e49725a9dde33a522"
+    },
+    {
+      "category": "visual-design",
+      "id": "shaped-cutouts",
+      "title": "Shaped Cutouts",
+      "features": [
+        "Masks"
+      ],
+      "blob": "83a749b0bbeb9c543905ade538f1e4e27442de5a"
+    },
+    {
+      "category": "visual-design",
+      "id": "teaser",
+      "title": "Teaser",
+      "features": [
+        "Masks",
+        "lh unit",
+        "backdrop-filter"
+      ],
+      "blob": "8f12ce05533cf8de5e607c3ddf3ea71868f3db58"
+    },
+    {
+      "category": "visual-design",
+      "id": "typography",
+      "title": "Typography",
+      "features": [],
+      "blob": "80ba1267aa3ebaefcdf6ec71c7f42d8bb34b45f0"
+    },
+    {
+      "category": "visual-design",
+      "id": "visual-effects",
+      "title": "Visual effects",
+      "features": [],
+      "blob": "1bdc987d58d48b38f4d2b436b808a709cad87179"
+    },
+    {
+      "category": "visual-design",
+      "id": "visually-stable-font-fallbacks",
+      "title": "Visually Stable Font Fallbacks",
+      "features": [
+        "font-size-adjust"
+      ],
+      "blob": "62523adf2e28608750f25be820dd5c54edfdd45c"
+    },
+    {
+      "category": "visual-design",
+      "id": "visually-stable-mixed-fonts",
+      "title": "Visually Stable Mixed Fonts",
+      "features": [
+        "font-size-adjust"
+      ],
+      "blob": "e2c3035ac0bea1e26e060bd3f72ad7cfd246f1a8"
+    },
+    {
+      "category": "visual-design",
+      "id": "visually-texture-content",
+      "title": "Visually Texture Content",
+      "features": [
+        "Masks"
+      ],
+      "blob": "4bbe1d26e808cc5e7ef1f6060b6b79cdcd4200f1"
+    },
+    {
+      "category": "wasm",
+      "id": "cpp-on-the-web",
+      "title": "Compiling C and C++ to WebAssembly with Emscripten",
+      "features": [],
+      "blob": "b42460a7c0d87e5c17e36bbc72e471cca58b61e7"
+    },
+    {
+      "category": "webmcp",
+      "id": "agentic-forms",
+      "title": "Agentic Forms",
+      "features": [],
+      "blob": "c47d285a89fb56cef61a368690fca83182860cdc"
+    },
+    {
+      "category": "webmcp",
+      "id": "agentic-javascript-tools",
+      "title": "Agentic JavaScript Tools",
+      "features": [],
+      "blob": "21101fae0493cf2c160934557d52261114e128b6"
+    },
+    {
+      "category": "webmcp",
+      "id": "webmcp",
+      "title": "WebMCP",
+      "features": [],
+      "blob": "f8e7c70e4cd2d8f681390b2b1b322e6aa95a353b"
+    }
+  ]
+}

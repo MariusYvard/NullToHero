@@ -4,6 +4,11 @@ Copyright 2026 Marius Yvard
 This product includes software and design knowledge developed by third parties.
 It is distributed under the Apache License, Version 2.0 (see LICENSE).
 
+Modern Web Guidance (GoogleChrome and contributors), Apache-2.0
+https://github.com/GoogleChrome/modern-web-guidance
+The web catalog extracts titles, identifiers and feature names from the
+upstream guide tree. NullToHero supplies its own search and audit mappings.
+
 ================================================================================
 impeccable
 ================================================================================

@@ -55,6 +55,8 @@ skeleton). Accepted names are registered in `tools/data/intents.csv`.
 
 ## How to run a command
 
+For image and interaction performance work, use `node "${CLAUDE_PLUGIN_ROOT}/tools/web-guide.mjs" search "image LCP"` or search for `identify-inp-causes`. Check the actual LCP element or slow interaction before recommending resource hints or scheduling changes. Distinguish lab traces from field results.
+
 If `PRODUCT.md` or `DIRECTION.md` exist at the project root, read them first: brand names, entities, tone and anti-references committed there drive schema `name`/`sameAs`, content voice and keyword framing.
 
 When the user invokes a command:

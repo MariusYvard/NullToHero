@@ -14,6 +14,18 @@ A current model writes compound components, polymorphic `as` props, controlled a
 
 A good component does not know where it will be used. It exposes a clean API, owns its internal state, and defers everything else to its consumer. Every rule below is a consequence of that one.
 
+## Choose the browser primitive first
+
+| Intent | Starting point | What to verify |
+|---|---|---|
+| Confirm an action while the page is blocked | Named `<dialog>` opened with `showModal()`, explicit cancel button | Focus starts on a safe action. Escape cancels, focus returns to the opener and the background cannot be reached. |
+| Reveal an independent panel | Button with `popovertarget` and an auto popover | Check outside click, Escape and tab order. Preserve a usable disclosure or inline content without popover support. |
+| Expand an answer in place | `<details>` with a descriptive `<summary>` | Toggle with Enter and Space. Keep links outside the summary. |
+| Explain a field error | Visible label, native constraints and linked error text. Enhance styling with `:user-invalid`. | A fresh field stays neutral. Announce failed submission once and clear the stale error after correction. Keep server validation. |
+| Move a card between a sidebar and a grid | Single-column base with an inline-size container on its parent | Resize the parent at a fixed viewport, then increase text size. Check long translated labels. |
+
+Keep the final state reachable with reduced motion. A close handler that depends solely on `transitionend` can leave an invisible overlay blocking the page when no transition runs. Test the no-animation path directly.
+
 ## API conventions
 
 Pick these and hold them, because the value is the consistency rather than the individual choice.

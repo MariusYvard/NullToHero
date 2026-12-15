@@ -52,6 +52,8 @@ An edit therefore changes a JSON value and nothing else.
    extraction is the first real step. See [references/carve.md](references/carve.md).
 3. Otherwise go straight to CONTENT.md and `scaffold`.
 
+When changing editor controls, use `node "${CLAUDE_PLUGIN_ROOT}/tools/web-guide.mjs" search "accessible error announcement"` for form feedback. Test invalid input, correction and resubmission by keyboard. Keep server validation and publishing permissions intact.
+
 ## The one file written by hand
 
 `CONTENT.md` declares what the owner may edit, the branch, the roles, the theme,

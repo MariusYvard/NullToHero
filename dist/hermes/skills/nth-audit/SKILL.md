@@ -63,6 +63,8 @@ Because the agents are shared, a fix surfaced here can be re-run or deepened wit
 
 ## Output
 
+When a finding carries `webGuide`, use its linked Modern Web Guidance article to explain the implementation alongside `fixWith`. Keep the original evidence and severity. A guide is optional advice and contributes no points. For a review without a scan, use `node "${NTH_ROOT}/tools/web-guide.mjs" search "keyboard focus"` with the relevant capability.
+
 Each agent run mode produces two markdown files (see [references/full.md](references/full.md) for the templates) plus a machine-readable `SITE-AUDIT.json`:
 
 - `SITE-AUDIT-REPORT.md` holds the full findings for every group that ran, with each agent's returned section embedded verbatim.

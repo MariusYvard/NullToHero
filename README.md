@@ -47,6 +47,18 @@ You do not learn commands by heart. You say what you want ("make this landing pa
 
 ---
 
+### Find a native web pattern
+
+Siteasy can look up an interaction before adding a dependency. The four skills share a local index of 217 [Modern Web Guidance](https://github.com/GoogleChrome/modern-web-guidance) guides across 17 categories. Try one capability at a time from the repository root.
+
+```sh
+node null-to-hero/tools/web-guide.mjs search "modal dialog"
+node null-to-hero/tools/web-guide.mjs search "image LCP"
+node null-to-hero/tools/web-guide.mjs read dialog
+```
+
+Search runs offline and returns up to five guide links. Only `read` contacts GitHub for a single pinned file and verifies its Git blob ID. For offline reading, pass `--from ../modern-web-guidance` after the ID with a [matching checkout](https://github.com/GoogleChrome/modern-web-guidance/tree/f86bda736bdb4cf7391e097b74adb0c2c8b700d0). The audit includes a `webGuide` link on relevant findings alongside the existing fix command. Scores and thresholds stay unchanged. [Catalog maintenance](null-to-hero/tools/web/README.md)
+
 ## See what it builds
 
 [**nulltohero.netlify.app**](https://nulltohero.netlify.app) is the plugin's own site, and

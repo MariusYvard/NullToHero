@@ -281,6 +281,18 @@
           "detail": {
             "type": "string"
           },
+          "webGuide": {
+            "type": "object",
+            "description": "Optional implementation reference for a finding. Excluded from scoring.",
+            "required": ["id", "category", "title", "url"],
+            "properties": {
+              "id": { "type": "string" },
+              "category": { "type": "string" },
+              "verify": { "type": "string", "description": "Suggested manual check for this category." },
+              "title": { "type": "string" },
+              "url": { "type": "string", "format": "uri" }
+            }
+          },
           "source": {
             "type": "string",
             "enum": [

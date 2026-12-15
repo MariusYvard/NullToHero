@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { scoreFromChecks } from "./checks.mjs";
 import { ruleSummary } from "./rules-bridge.mjs";
+import { guidanceFor } from "../../web/guidance.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 
@@ -66,7 +67,7 @@ export function remediationMap() {
     const raw = readFileSync(join(HERE, "..", "..", "data", "remediation-map.csv"), "utf8");
     for (const line of raw.trim().split(/\r?\n/).slice(1)) {
       const f = parseCsvLine(line);
-      if (f.length >= 5 && f[1] === "check") {
+      if (f.length >= 5 && (f[1] === "check" || f[1] === "rule")) {
         REMEDIATION[f[0]] = { command: f[2], reference: f[3], query: f[4] || null };
       }
     }
@@ -188,7 +189,12 @@ export function buildSiteAudit({ fetchResult, checks, mode = "checks" }) {
       rules: ruleSummary(checks),
     },
     inputs: { hashes: inputHashes(fetchResult), dimensions: DIMENSION_INPUTS },
-    checks: checks.map(c => ({ ...c, source: c.source || "analyzer", fixWith: remediationMap()[c.id] || null })),
+    checks: checks.map(({ webGuide: previous, ...c }) => {
+      // Re-audits can reuse checks. Drop stale advice if the finding cleared.
+      const webGuide = guidanceFor(c);
+      return { ...c, source: c.source || "analyzer", fixWith: remediationMap()[c.id] || null,
+        ...(webGuide && { webGuide }) };
+    }),
     cost: null,
     partialCoverage: fetchResult.clientRendered === true && !fetchResult.renderAvailable
       ? ["Target is client-rendered but was fetched without --render; raw HTML may be a shell."]
