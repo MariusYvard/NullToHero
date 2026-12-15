@@ -442,6 +442,8 @@ const json = (body, status = 200, headers) => {
     ? headers
     : new Headers({ "content-type": "application/json; charset=utf-8", ...headers });
   h.set("cache-control", "no-store");
+  h.set("x-content-type-options", "nosniff");
+  h.set("cross-origin-resource-policy", "same-origin");
   return new Response(JSON.stringify(body), { status, headers: h });
 };
 
@@ -748,16 +750,22 @@ export async function handle(req, env, deps = {}) {
   const policy = loadPolicy(deps.policy);
   const secret = env.NTH_CMS_SESSION_SECRET;
   if (!secret || secret.length < 32) return fail(500, "bridge is not configured");
-  if (req.method !== "POST") return fail(405, "POST only");
+  if (req.method !== "POST") return json({ error: "POST only" }, 405, { allow: "POST" });
 
   const url = new URL(req.url);
   const pathname = url.pathname.replace(/\/$/, "");
   if (!config.path.includes(pathname)) return fail(404, "CMS route not found");
   const origin = req.headers.get("origin");
-  if (origin && origin !== url.origin) return fail(403, say(policy.locale, "invalid request origin"));
-  if (Number(req.headers.get("content-length")) > policy.maxRequestBytes) return fail(413, say(policy.locale, "request too large"));
+  const fetchSite = req.headers.get("sec-fetch-site");
+  if ((origin !== null && origin !== url.origin) || (fetchSite !== null && fetchSite !== "same-origin")) {
+    return fail(403, say(policy.locale, "invalid request origin"));
+  }
+  // Session requests contain only credentials or the logout action.
+  const isSession = pathname === "/api/cms/session";
+  const maxBytes = isSession ? Math.min(policy.maxRequestBytes, 16 * 1024) : policy.maxRequestBytes;
+  if (Number(req.headers.get("content-length")) > maxBytes) return fail(413, say(policy.locale, "request too large"));
   let raw;
-  try { raw = await readBody(req, policy.maxRequestBytes); }
+  try { raw = await readBody(req, maxBytes); }
   catch { return fail(400, say(policy.locale, "invalid JSON")); }
   if (raw === null) return fail(413, say(policy.locale, "request too large"));
   // TextDecoder replaces every byte it cannot decode with U+FFFD rather than
@@ -781,7 +789,7 @@ export async function handle(req, env, deps = {}) {
     }
     return accountStore(config, fetchImpl, policy.accountBackend, policy.accountRateBackend);
   };
-  if (pathname === "/api/cms/session") {
+  if (isSession) {
     try {
       return await session(body, env, policy, secret, now, managed ? () => storeFor(site) : null);
     } catch (error) {

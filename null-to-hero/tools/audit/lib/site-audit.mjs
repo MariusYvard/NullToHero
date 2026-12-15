@@ -62,7 +62,7 @@ function parseCsvLine(line) {
 let REMEDIATION = null;
 export function remediationMap() {
   if (REMEDIATION) return REMEDIATION;
-  REMEDIATION = {};
+  REMEDIATION = Object.create(null);
   try {
     const raw = readFileSync(join(HERE, "..", "..", "data", "remediation-map.csv"), "utf8");
     for (const line of raw.trim().split(/\r?\n/).slice(1)) {

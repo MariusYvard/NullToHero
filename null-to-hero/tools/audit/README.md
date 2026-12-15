@@ -13,6 +13,7 @@ The model judges only what is genuinely subjective; everything here is computed.
 | `analyze.mjs` | Run the static analyzer over a fetch result and emit a `SITE-AUDIT.json`. |
 | `gate.mjs` | CI gate: exit non-zero on a critical-check FAIL or below a score threshold. |
 | `compare.mjs` | Structural diff of two `SITE-AUDIT.json` results (verdict changes + score deltas). |
+| `summarize.mjs` | Select up to three priorities from a saved `SITE-AUDIT.json` and cite the checks that support each one. |
 | `cost.mjs` | End-of-run cost ledger (agents launched, approximate tokens, elapsed). |
 | `eval.mjs` | Grade the analyzer against `tests/eval` fixtures; report accuracy and drift. |
 | `lib/` | `html.mjs` (tiny tag-tree parser), `contrast.mjs` (WCAG math), `checks.mjs` (the check engine), `site-audit.mjs` (JSON assembly). |
@@ -101,9 +102,27 @@ node tools/audit/gate.mjs --report SITE-AUDIT.json --min-score 60
 # Diff before/after
 node tools/audit/compare.mjs before.json after.json --md
 
+# Summarize an existing report
+node tools/audit/summarize.mjs SITE-AUDIT.json --text
+
 # Grade the analyzer
 node tools/audit/eval.mjs
 ```
+
+The summary groups measured failures and warnings by remediation command.
+It includes static checks, computed results and HTTP probes.
+When both crawler checks report the same blanket robots.txt block, their
+evidence goes into one priority. It orders critical failures, other failures,
+then warnings. When verdicts tie,
+the number of affected pages at that verdict comes first, followed by report
+order. Each finding carries its JSON Pointer, verdict, measurement method and
+original evidence. The summary returns fewer than three priorities when the
+report supports fewer. It reports unmeasured checks and keeps agent findings
+outside the ranking.
+
+The command reads the saved report and the bundled remediation map and writes
+the summary to standard output. JSON is the default format. Add `--text` for a
+terminal view. The input file, site and audit score stay intact.
 
 The whole layer is consumed by `/audit checks` and by the shared fetch phase of a
 full `/audit`. See `skills/audit/references/checks.md`.

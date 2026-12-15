@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -10,7 +10,7 @@ import { handle, signSession } from "../null-to-hero/tools/cms/bridge.mjs";
 import { accountStore } from "../null-to-hero/tools/cms/accounts-store.mjs";
 import { hashPassword } from "../null-to-hero/tools/cms/cms-account.mjs";
 import { cookiesFrom } from "../null-to-hero/tools/cms/cms-diagnose.mjs";
-import { apply, artefacts, deploymentFor, plan, policyFrom } from "../null-to-hero/tools/cms/cms-scaffold.mjs";
+import { apply, artefacts, checkPagesOutput, deploymentFor, plan, policyFrom } from "../null-to-hero/tools/cms/cms-scaffold.mjs";
 import { readProject } from "../null-to-hero/tools/cms/cms-lint.mjs";
 
 const PASSWORD = "test-only-cms-password";
@@ -36,6 +36,67 @@ const DEFINITION = {
   media: { folder: "static/uploads", public: "/uploads", max_width: 1200, quality: 0.8 },
   collections: [{ name: "copy", label: "Copy", file: "content/home.json", fields: [{ name: "title", widget: "string" }] }],
 };
+
+test("the session endpoint limits request bodies and accepts same-origin clients", async () => {
+  const url = "https://cms.example.test/api/cms/session";
+  const post = (body, headers) => handle(new Request(url, { method: "POST", body, headers }), ENV);
+  const response = await post(JSON.stringify({ email: OWNER, password: PASSWORD }), {
+    origin: new URL(url).origin, "sec-fetch-site": "same-origin",
+  });
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("cache-control"), "no-store");
+  assert.equal(response.headers.get("x-content-type-options"), "nosniff");
+  assert.equal(response.headers.get("cross-origin-resource-policy"), "same-origin");
+  assert.equal((await post("{}", { "sec-fetch-site": "same-site" })).status, 403);
+  assert.equal((await post("{}", { origin: "null" })).status, 403);
+  assert.equal((await post("{}", { "content-length": "16385" })).status, 413);
+  assert.equal((await post(" ".repeat(16385))).status, 413);
+  assert.equal((await post("{}")).status, 400);
+});
+
+test("Pages preflight checks the actual public directory without rewriting routes", t => {
+  const root = mkdtempSync(join(tmpdir(), "nth-cms-pages-output-"));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const cli = fileURLToPath(new URL("../null-to-hero/tools/cms/cms-scaffold.mjs", import.meta.url));
+  const checkOutput = (...args) => spawnSync(process.execPath, [cli, "check-pages", ...args], { encoding: "utf8" });
+  assert.equal(checkOutput().status, 2);
+  const declared = { ...DEFINITION, host: "cloudflare-pages" };
+  assert.match(checkPagesOutput(root).join("\n"), /Missing admin\/index\.html/);
+  const files = plan(root, declared).filter(file => file.path.startsWith("admin/") || file.path === "_headers");
+  apply(root, files);
+  const editor = readFileSync(join(root, "admin/index.html"), "utf8");
+  const bundle = editor.match(/src="[^"]*(decap-cms-[^/]+)\/decap-cms\.js"/)[1];
+  mkdirSync(join(root, "admin", bundle));
+  writeFileSync(join(root, "admin", bundle, "decap-cms.js"), "");
+  writeFileSync(join(root, "_headers"), "/admin/*\n  Content-Security-Policy: \n  X-Robots-Tag: noindex\n");
+  const incomplete = checkPagesOutput(root).join("\n");
+  assert.match(incomplete, /decap-cms\.js/);
+  assert.match(incomplete, /Content-Security-Policy/);
+  writeFileSync(join(root, "admin", bundle, "decap-cms.js"), "// Build fixture");
+  const headers = files.find(file => file.path === "_headers");
+  writeFileSync(join(root, "_headers"), headers.body.replaceAll("\n", "\r\n"));
+  assert.deepEqual(checkPagesOutput(root), []);
+
+  const routesPath = join(root, "_routes.json");
+  const validRoutes = JSON.stringify({ version: 1, include: ["/api/*", "/other"], exclude: ["/api/*.json"] });
+  writeFileSync(routesPath, validRoutes);
+  assert.deepEqual(checkPagesOutput(root), []);
+  assert.equal(checkOutput(root).status, 0);
+  assert.equal(readFileSync(routesPath, "utf8"), validRoutes);
+  writeFileSync(routesPath, JSON.stringify({ version: 1, include: ["/api/*"], exclude: ["/api/*session"] }));
+  assert.match(checkPagesOutput(root).join("\n"), /must route \/api\/cms\/session/);
+  assert.equal(checkOutput(root).status, 1);
+  writeFileSync(routesPath, "{");
+  assert.match(checkPagesOutput(root).join("\n"), /valid JSON/);
+
+  mkdirSync(join(root, "nth-cms-server"));
+  writeFileSync(join(root, ".dev.vars.preview"), "FIXTURE=private");
+  writeFileSync(join(root, "_worker.js"), "export default {}");
+  const issues = checkPagesOutput(root).join("\n");
+  assert.match(issues, /Remove nth-cms-server/);
+  assert.match(issues, /Remove \.dev\.vars\.preview/);
+  assert.match(issues, /Remove _worker\.js/);
+});
 
 function fixture(backend = "supabase") {
   let state = null;
@@ -295,6 +356,12 @@ test("scaffold compiles the matching API, policy and headers for each host", asy
         const session = await module("functions/api/cms/session.js");
         assert.equal((await index.onRequest({ request: probe, env: ENV })).status, 401);
         assert.equal((await session.onRequest({ request: new Request(`${probe.url}/session`, { method: "POST", body: "{}" }), env: ENV })).status, 400);
+        for (const [handler, url] of [[index, probe.url], [session, `${probe.url}/session`]]) {
+          const response = await handler.onRequest({ request: new Request(url), env: ENV });
+          assert.equal(response.status, 405);
+          assert.equal(response.headers.get("allow"), "POST");
+          assert.equal(response.headers.get("cache-control"), "no-store");
+        }
       }
       if (host === "netlify") {
         const bridge = await module("netlify/functions/cms.mjs");
