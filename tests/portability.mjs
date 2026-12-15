@@ -37,7 +37,8 @@ const SHORT_DESC_MAX = 400;
 // silently, from 43 to 45, while this file was not called by `npm test`: a guard
 // nobody runs is a comment. It is called now. The mobile validator adds two
 // explicit source entrypoints, one in preview and one in its canonical protocol.
-const CLAUDE_ROOT_TOKENS = 48;
+// Web guidance adds search in all four skills and read in Siteasy.
+const CLAUDE_ROOT_TOKENS = 48 + 4 + 1;
 
 let passed = 0, failed = 0;
 const pass = m => { passed++; console.log(`  ok    ${m}`); };
@@ -153,6 +154,17 @@ section("3. Codex startup skill list stays small");
 
 section("4. no Claude-only token survives in dist/");
 {
+  for (const host of ["agents", "codex", "hermes", "kimi", "kimi-work"]) {
+    for (const skill of SKILLS) {
+      const source = fs.readFileSync(path.join(DIST, host, "skills", `nth-${skill}`, "SKILL.md"), "utf8");
+      const commands = source.match(/\$\{NTH_ROOT\}\/tools\/web-guide\.mjs/g) || [];
+      if (commands.length !== (skill === "siteasy" ? 2 : 1)) fail(`${host}/${skill}: missing web guide command`);
+    }
+  }
+  if (!fs.existsSync(path.join(DIST, "kimi-work/null-to-hero/tools/web/catalog.json"))) {
+    fail("Kimi Work is missing the offline web catalog");
+  }
+
   const offenders = walk(DIST).filter(f =>
     /\.(md|toml|yaml|yml|mjs|js|py|json|csv)$/.test(f) &&
     fs.readFileSync(f, "utf8").includes("CLAUDE_PLUGIN_ROOT"));
