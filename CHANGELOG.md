@@ -9,12 +9,17 @@ Format: [Keep a Changelog](https://keepachangelog.com); versioning follows [Sema
 
 ### Added
 
+- Check Cloudflare Pages build output before deployment with `cms-scaffold.mjs check-pages`. Verify editor files, the admin CSP and API routes, and flag server files in the static root.
+- Summarize up to three measured priorities from an existing audit with `npm run audit:summarize -- SITE-AUDIT.json --text`. Each priority links back to the original checks.
+
 - Offline lookup across 217 Modern Web Guidance articles, verified single-guide reads and optional implementation links on audit findings. Siteasy, SEO, audit and CMS share the catalog.
 
 - Siteasy mobile QA campaigns plan persona/device batches, execute local adapters when supplied and gate evidence on the declared build and runtime. Missing jobs never pass.
 - Shared repository instructions in `AGENTS.md`, with a one-line `CLAUDE.md` import for compatibility.
 
 ### Changed
+
+- Limit CMS session bodies to 16 KiB, enforce browser origin checks and return explicit response headers for CMS routes.
 
 - Check actual LCP discovery before preloading images. Siteasy now includes native component choices and fallback checks for keyboard, zoom and reduced motion.
 - Restore the local fix commands for inspection rules in audit JSON. The remediation loader previously skipped rows marked `rule`.

@@ -20,8 +20,9 @@
 //   node cms-scaffold.mjs       [root]     compile CONTENT.md into the artefacts
 //   node cms-scaffold.mjs --check [root]   compare only, write nothing
 //   node cms-scaffold.mjs --force [root]   rewrite what has drifted
+//   node cms-scaffold.mjs check-pages <output>   check the final Pages assets
 
-import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
+import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, statSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join, dirname, resolve, relative } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -420,6 +421,9 @@ function hostingInstructions(declared, fr, managed) {
       : "Verify that the host's Git integration deploys a publishing commit. If it skips these commits, enable `deploy_hook: true` and configure the `NTH_CMS_DEPLOY_HOOK` secret.");
   const files = fr ? "Déployez uniquement les fichiers publics du site et le dossier `admin/` comme actifs statiques. Gardez les sources serveur et les branches de brouillon hors de la publication."
     : "Publish only the site's public files and `admin/` as static assets. Keep server sources and draft branches outside the published output.";
+  const pages = host === "cloudflare-pages" ? (fr
+    ? "Après le build, lancez `node <outil>/cms-scaffold.mjs check-pages <sortie>`. Le contrôle vérifie la présence de l’éditeur et de ses en-têtes, la séparation des fichiers serveur et le routage des deux API si la sortie contient un `_routes.json`. Vérifiez ensuite dans un déploiement Preview que `GET /api/cms` et `GET /api/cms/session` renvoient 405 avec `Allow: POST`, et testez une connexion avec des comptes de recette. En mode D1, utilisez des liaisons et des secrets distincts en Preview et en Production."
+    : "After building, run `node <tool>/cms-scaffold.mjs check-pages <output>`. The check verifies the editor and its headers, separation of server files, and routing for both API endpoints when the output contains a `_routes.json`. Then check in a Preview deployment that `GET /api/cms` and `GET /api/cms/session` return 405 with `Allow: POST` and exercise sign-in with test accounts. In D1 mode, use distinct bindings and secrets for Preview and Production.") : "";
   const accountInstructions = managed ? (fr ? `
 ## Administration des comptes
 
@@ -441,7 +445,7 @@ The first administrator signs in at \`/admin/accounts/\` to import the accounts 
 
 The \`admin\` role grants access to account administration. Assign an editing role as well for content access. The audit history keeps the latest 100 changes. Role changes, deactivation, deletion, password resets and revocation invalidate that account's sessions on its next request. Deliver initial and reset passwords through a private channel.
 `) : "";
-  return `\n## ${fr ? "Hébergement" : "Hosting"} · ${host}\n\n${instructions}\n\n${files}\n\n${deploy}\n\n${fr ? "Politique de publication" : "Publishing policy"} \`${policyPath}\`.\n${accountInstructions}`;
+  return `\n## ${fr ? "Hébergement" : "Hosting"} · ${host}\n\n${instructions}\n\n${files}${pages ? "\n\n" + pages : ""}\n\n${deploy}\n\n${fr ? "Politique de publication" : "Publishing policy"} \`${policyPath}\`.\n${accountInstructions}`;
 }
 
 function storageInstructions(backend, fr, rateBackend) {
@@ -761,16 +765,80 @@ export function apply(root, steps, force) {
 
 /* ── CLI ──────────────────────────────────────────────────────────────────── */
 
+export function checkPagesOutput(output) {
+  const entries = readdirSync(output);
+  const issues = [];
+  for (const name of entries) {
+    if (/^(?:functions|nth-cms-server|content\.md|\.git|\.github|wrangler\.(?:toml|jsonc?)|\.(?:env|dev\.vars)(?:\..*)?)$/i.test(name)) {
+      issues.push(`Remove ${name} from the Pages static output.`);
+    }
+  }
+  if (entries.includes("_worker.js")) {
+    issues.push("Remove _worker.js from the Pages static output so Pages can use the generated file-based Functions.");
+  }
+  for (const name of ["index.html", "config.yml", "theme.css", "nth-init.js", "nth-backend.js", `decap-cms-${BUNDLE_VERSION}/decap-cms.js`]) {
+    const file = statSync(join(output, "admin", name), { throwIfNoEntry: false });
+    if (!file?.isFile() || !file.size) {
+      issues.push(`Missing admin/${name} in the Pages static output.`);
+    }
+  }
+  const headersPath = join(output, "_headers");
+  const headers = existsSync(headersPath) ? readFileSync(headersPath, "utf8") : "";
+  const adminHeaders = headers.match(/^\/admin\/\*[ \t]*\r?\n((?:[ \t]+[^\r\n]+(?:\r?\n|$))*)/m)?.[1] || "";
+  if (!/^[ \t]+Content-Security-Policy:[ \t]*\S/im.test(adminHeaders)) {
+    issues.push("Missing the /admin/* Content-Security-Policy in the Pages _headers file.");
+  }
+
+  if (!entries.includes("_routes.json")) return issues;
+  let routes;
+  try { routes = JSON.parse(readFileSync(join(output, "_routes.json"), "utf8")); }
+  catch { return [...issues, "The Pages _routes.json file must contain valid JSON."]; }
+  if (routes?.version !== 1 || !Array.isArray(routes.include) || !Array.isArray(routes.exclude)) {
+    return [...issues, "The Pages _routes.json file requires version 1 and include/exclude arrays."];
+  }
+  const rules = [...routes.include, ...routes.exclude];
+  if (!routes.include.length || rules.length > 100 ||
+      rules.some(rule => typeof rule !== "string" || !rule.startsWith("/") || rule.length > 100)) {
+    return [...issues, "The Pages _routes.json file contains invalid route rules."];
+  }
+  const patterns = rules => rules.map(rule => new RegExp(
+    "^" + rule.split("*").map(part => part.replace(/[\\^$+?.()|[\]{}]/g, "\\$&")).join(".*") + "$",
+  ));
+  const includes = patterns(routes.include);
+  const excludes = patterns(routes.exclude);
+  for (const path of ["/api/cms", "/api/cms/session"]) {
+    if (!includes.some(rule => rule.test(path)) || excludes.some(rule => rule.test(path))) {
+      issues.push(`The Pages _routes.json file must route ${path} to Functions.`);
+    }
+  }
+  return issues;
+}
+
 // `file://${process.argv[1]}` never matches on Windows: argv carries
 // `C:\tools\x.mjs` and import.meta.url carries `file:///C:/tools/x.mjs`, so the
 // CLI silently does nothing and exits 0. pathToFileURL is what spells the
 // difference, and it costs one import.
-const isCli = () => import.meta.url === pathToFileURL(process.argv[1]).href;
+const isCli = () => process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href;
 
 if (isCli()) {
   const args = process.argv.slice(2);
   const flags = new Set(args.filter(a => a.startsWith("--")));
   const words = args.filter(a => !a.startsWith("--"));
+  if (words[0] === "check-pages") {
+    if (words.length !== 2) {
+      console.error("Usage: node cms-scaffold.mjs check-pages <output>");
+      process.exit(2);
+    }
+    try {
+      const issues = checkPagesOutput(resolve(words[1]));
+      for (const issue of issues) console.error(issue);
+      if (!issues.length) console.log("Cloudflare Pages static output check passed.");
+      process.exit(issues.length ? 1 : 0);
+    } catch (error) {
+      console.error(error.message);
+      process.exit(2);
+    }
+  }
   const init = words[0] === "init";
   const root = resolve(words[init ? 1 : 0] || process.cwd());
   const contentPath = join(root, "CONTENT.md");
