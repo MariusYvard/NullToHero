@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { criticalReport } from "./eval/fixtures/critical-report.mjs";
 import { summarizeAudit } from "../null-to-hero/tools/audit/summarize.mjs";
 
 const local = relative => fileURLToPath(new URL(relative, import.meta.url));
@@ -110,7 +111,7 @@ test("CLI prints the summary without changing the report and rejects invalid inp
   const root = mkdtempSync(join(tmpdir(), "nth-audit-summary-"));
   t.after(() => rmSync(root, { recursive: true, force: true }));
   const path = join(root, "SITE-AUDIT.json");
-  const input = readFileSync(fixture("critical-report.json"));
+  const input = Buffer.from(JSON.stringify(criticalReport()));
   writeFileSync(path, input);
   const summary = JSON.parse(execFileSync(process.execPath, [cli, path], { encoding: "utf8" }));
   assert.equal(summary.priorities.length, 1);

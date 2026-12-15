@@ -48,7 +48,7 @@ This prevents duplicate work and gets early feedback.
 git clone https://github.com/MariusYvard/NullToHero.git
 cd NullToHero
 npm install --include=dev
-npx playwright install chromium
+npx playwright install chromium webkit
 git checkout -b feature/your-contribution-name
 ```
 
@@ -59,6 +59,16 @@ rules reported as skipped by `tests/rendered-rules.mjs` and a red
 `check-review-numbers.mjs`, on a repository that declares playwright correctly.
 Chromium is what the three probes open a laid-out page in; `npm test` refuses to
 report a pass over rules it did not verify.
+
+On Windows, run `npm test`, `npm run test:mobile` or `npm run test:rendered`.
+The runner starts Chromium on loopback, gives each client isolated browser
+contexts and waits for shutdown after the worker finishes. WebKit runs
+separately. Leave `NTH_TEST_CHROMIUM_WS` unset. The runner manages that address.
+
+Use `node --test tests/audit-gate.mjs` to reproduce the audit self-test.
+A policy violation exits 1. An incomplete report exits 2 and fails the verdict
+test. Run `bash tests/verify-hosts.sh` separately to verify that both hosts
+discover `nth-audit`, `nth-cms`, `nth-seo` and `nth-siteasy`.
 
 ### 3. Write the reference file
 

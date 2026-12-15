@@ -82,12 +82,12 @@ const PAGE = `<!doctype html><html><body>
 </main>
 <footer><p>78 avenue de Wagram</p></footer></body></html>`;
 
+import { launchChromium } from "../null-to-hero/tools/launch-chromium.mjs";
 let chromium = null;
 try { ({ chromium } = await import("playwright")); } catch { /* signalé plus bas */ }
 
 test("l'extraction nomme, groupe et refuse", { skip: chromium ? false : "playwright absent" }, async () => {
-  const browser = await chromium.launch(
-    process.env.NTH_CHROMIUM ? { executablePath: process.env.NTH_CHROMIUM } : {});
+  const browser = await launchChromium(chromium);
   try {
     const page = await browser.newPage();
     await page.setContent(PAGE);
@@ -164,8 +164,7 @@ const PIED = `<footer>
 </footer>`;
 
 test("une adresse coupée par des sauts de ligne donne un champ par ligne", { skip: chromium ? false : "playwright absent" }, async () => {
-  const browser = await chromium.launch(
-    process.env.NTH_CHROMIUM ? { executablePath: process.env.NTH_CHROMIUM } : {});
+  const browser = await launchChromium(chromium);
   try {
     const page = await browser.newPage();
     await page.setContent(PIED);

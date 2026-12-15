@@ -392,7 +392,13 @@ async function runEngine(playwright, engineName, targetUrl, profiles, artifactsR
   const definition = ENGINE_DEFINITIONS[engineName];
   const browserType = playwright[engineName];
   let browser;
-  try { browser = await browserType.launch({ headless: true }); }
+  // This validator must also run when copied alone into another project.
+  // Keep the Windows test connection independent of the repository helpers.
+  const endpoint = process.platform === "win32" && engineName === "chromium" && process.env.NTH_TEST_CHROMIUM_WS;
+  try {
+    if (endpoint && !/^ws:\/\/127\.0\.0\.1:\d+\/[a-f0-9]+$/.test(endpoint)) throw new Error("Invalid local test endpoint");
+    browser = endpoint ? await browserType.connect(endpoint) : await browserType.launch({ headless: true });
+  }
   catch (error) {
     return {
       engine: { ...definition, availability: "unavailable", reason: String(error.message || error).split("\n")[0] },

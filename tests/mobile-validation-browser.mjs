@@ -8,11 +8,25 @@ import path from "node:path";
 import test from "node:test";
 import { promisify } from "node:util";
 
+import { launchChromium } from "../null-to-hero/tools/launch-chromium.mjs";
 import { validateMobile } from "../null-to-hero/skills/siteasy/scripts/mobile-validate.mjs";
 
 const fixture = path.resolve("tests/fixtures/mobile-validation/index.html");
 const validator = path.resolve("null-to-hero/skills/siteasy/scripts/mobile-validate.mjs");
 const runNode = promisify(execFile);
+
+test("Chromium clients isolate contexts and disconnect independently", async t => {
+  const { chromium } = await import("playwright");
+  const first = await launchChromium(chromium);
+  t.after(() => first.close());
+  const page = await first.newPage();
+  const second = await launchChromium(chromium);
+  t.after(() => second.close());
+  assert.equal(second.contexts().length, 0);
+  await second.newPage();
+  await second.close();
+  assert.equal(await page.evaluate(() => document.readyState), "complete");
+});
 
 test("mobile campaign adapters collect real light and dark screenshots without native claims", { timeout: 45_000 }, async (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), "nth-mobile-campaign-browser-"));
@@ -53,7 +67,7 @@ test("Chromium and desktop WebKit fixtures produce proxy evidence without claimi
   assert.equal(report.summary.iosValidated, false);
   assert.equal(report.summary.failures, 0);
   assert.equal(report.summary.proxyFailures, 0);
-  assert.equal(report.summary.errors, 0);
+  assert.equal(report.summary.errors, 0, JSON.stringify(report.checks.filter(row => row.status === "error")));
   assert.equal(report.summary.manualRequired, 7);
   assert.ok(report.checks.some((check) => check.id === "manifest-fetch" && check.status === "pass"));
   assert.ok(report.checks.some((check) => check.id === "focused-control-visible" && check.profile === "keyboard-height-proxy" && check.status === "proxy-pass"));
@@ -129,7 +143,7 @@ test("the CLI exits 3 when a required browser executable is unavailable", () => 
   try {
     const result = spawnSync(process.execPath, [validator, fixture, "--engines", "chromium", "--profiles", "portrait", "--artifacts", path.join(root, "artifacts")], {
       cwd: path.resolve("."),
-      env: { ...process.env, PLAYWRIGHT_BROWSERS_PATH: path.join(root, "empty-browsers") },
+      env: { ...process.env, NTH_TEST_CHROMIUM_WS: "", PLAYWRIGHT_BROWSERS_PATH: path.join(root, "empty-browsers") },
       encoding: "utf8",
       timeout: 20_000,
     });

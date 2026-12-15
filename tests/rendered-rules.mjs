@@ -23,6 +23,7 @@
 // un SKIPPED ici. La sortie de secours est `npm install --include=dev`, qui
 // n'exige pas de toucher à la variable d'environnement de la machine.
 
+import { launchChromium } from "../null-to-hero/tools/launch-chromium.mjs";
 import { readdirSync } from "node:fs";
 import { join, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -72,8 +73,7 @@ const files = readdirSync(FX).filter(f => f.endsWith(".html"));
 // dev boxes have one, and Playwright refuses to launch when its own browser
 // build does not match the installed package version, which is a download this
 // suite should not be triggering.
-const executablePath = process.env.NTH_CHROMIUM || undefined;
-const browser = await chromium.launch(executablePath ? { executablePath } : {});
+const browser = await launchChromium(chromium);
 const page = await browser.newPage({ viewport: VIEWPORT });
 
 const results = new Map();
@@ -125,7 +125,7 @@ if (!noise) ok("no clean fixture trips an unrelated rule");
 // asserted here is that the harness itself is wired the way the field recipe is.
 console.log("\nthree.js probe");
 {
-  const browser3 = await chromium.launch(process.env.NTH_CHROMIUM ? { executablePath: process.env.NTH_CHROMIUM } : {});
+  const browser3 = await launchChromium(chromium);
   const run = async (file, withInstall = true) => {
     const page = await browser3.newPage({ viewport: VIEWPORT });
     if (withInstall) await page.addInitScript({ content: installSource() });
@@ -177,7 +177,7 @@ console.log("\nthree.js probe");
 console.log("\nReduced-motion probe");
 {
   const runMotion = async (file, reducedMotion) => {
-    const b = await chromium.launch(process.env.NTH_CHROMIUM ? { executablePath: process.env.NTH_CHROMIUM } : {});
+    const b = await launchChromium(chromium);
     const page = await b.newPage({ viewport: VIEWPORT, reducedMotion });
     await page.goto(pathToFileURL(join(FXM, file)).href, { waitUntil: "load" });
     const r = await page.evaluate(reducedMotionProbe, { sampleMs: 600 });
@@ -210,7 +210,7 @@ console.log("\nReduced-motion probe");
 // fills the matrix correctly.
 console.log("\nMotion sweep, the time axis");
 {
-  const browserS = await chromium.launch(process.env.NTH_CHROMIUM ? { executablePath: process.env.NTH_CHROMIUM } : {});
+  const browserS = await launchChromium(chromium);
   const runSweep = async (file) => {
     const page = await browserS.newPage({ viewport: VIEWPORT });
     await page.addInitScript({ content: installSampler() });
