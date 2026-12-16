@@ -1695,6 +1695,10 @@
     },
     {
       "from": "skills/siteasy/references/parallax.md",
+      "to": "skills/siteasy/references/preview.md"
+    },
+    {
+      "from": "skills/siteasy/references/parallax.md",
       "to": "skills/siteasy/references/responsive-design.md"
     },
     {

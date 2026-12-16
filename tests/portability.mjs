@@ -38,7 +38,8 @@ const SHORT_DESC_MAX = 400;
 // nobody runs is a comment. It is called now. The mobile validator adds two
 // explicit source entrypoints, one in preview and one in its canonical protocol.
 // Web guidance adds search in all four skills and read in Siteasy.
-const CLAUDE_ROOT_TOKENS = 48 + 4 + 1;
+// Scroll checkpoints adds two preview examples.
+const CLAUDE_ROOT_TOKENS = 48 + 4 + 1 + 2;
 
 let passed = 0, failed = 0;
 const pass = m => { passed++; console.log(`  ok    ${m}`); };

@@ -87,6 +87,21 @@ const clip = await page.evaluate(() => getComputedStyle(document.querySelector("
 
 If a component's own progress is not observable from the DOM, that is worth a finding on its own: nothing about it can be asserted, only eyeballed.
 
+### Capture the scroll story at repeatable points
+
+For a signature interaction driven by scroll, add checkpoint evidence to the visual review:
+
+```bash
+node "${CLAUDE_PLUGIN_ROOT}/tools/inspect/scroll-checkpoints.mjs" http://localhost:7331/index.html --out preview-evidence
+node "${CLAUDE_PLUGIN_ROOT}/tools/inspect/scroll-checkpoints.mjs" index.html --stops 0,20,35,65,100 --stage '#story'
+```
+
+Run from the target project after installing Playwright, as in step 3. In a NullToHero checkout, the tool is at `null-to-hero/tools/inspect/scroll-checkpoints.mjs`.
+
+The default run captures 0, 25, 50, 75 and 100% in desktop Chromium at 1280 × 800 and at 390 × 844, with normal and reduced motion at both widths. A page with no scroll range gets one screenshot per profile. Use `--stops` around short beats and `--settle` in milliseconds for a scene that needs more time to settle. The JSON report records requested and actual positions, horizontal overflow, page errors and an exact match between adjacent images. With `--stage`, it also records the selected element's optional `data-scroll-state` value at each stop.
+
+Choose the points against the promised interaction in `DIRECTION.md`. Open the images in order, compare the state and position at those points and inspect the scene's entrance and exit. Matching images may indicate a frozen scene or an intended hold. A large difference between requested and actual scroll positions can indicate snapping, locking or a changed page height. Check that the reduced-motion version still gives access to all information and actions. The report is capture evidence. The visual review and keyboard checks supply the verdict.
+
 ### 5b. Record the motion when a still cannot carry it
 
 Two screenshots answer questions about composition. They cannot answer a question

@@ -51,6 +51,14 @@ A page that bolts a moment on at the end has to fight its own structure.
 
 Before the brief is written, look outward once. The data directory ships `inspiration.csv`, a set of reference galleries searchable with `search.py "<territory>" --domain inspiration`: pick two or three entries that match the product's territory, note what the strongest references own, then write the anti-reference against them. This is calibration, not imitation. The brief has to beat the references at distinctiveness, not resemble them.
 
+## Ground the alternatives in the brief
+
+Name the first direction a generic brief in this category would produce. Identify a fact in this project that could change it, such as a visitor's task, a product behavior, an available image or a brand constraint. Explore two structurally different ways to express that fact. Keep the conventional option if it fits the audience and task best. A change of palette alone rarely changes the direction.
+
+Record the winning choice and its source under **Signature moment** in the existing brief. Use one sentence for what the visitor should see or do and one for why this project earns it. With a fixed identity or interaction, apply the exercise only to decisions still open. With a thin brief, state the assumption or ask for the detail that would change the decision.
+
+For example, a demo for comparing review evidence could show the source and proposed decision coming together at the point where a reviewer must choose. On the operational screen, the same rationale can lead to static side-by-side panels. The key content and actions must work with motion disabled.
+
 ## The distinctiveness test
 
 Read the central idea aloud, then ask whether a direct competitor could put the same sentence at the top of their own `DIRECTION.md` without lying.
