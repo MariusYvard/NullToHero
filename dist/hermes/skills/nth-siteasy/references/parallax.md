@@ -8,6 +8,8 @@ version: 1.7.1
 
 Depth illusion through differential scroll velocity. Use as the operational reference whenever a project considers parallax, scrollytelling, multi-layer depth, or scroll-driven reveals. Pair with [animation-engineering.md](animation-engineering.md), [motion-design.md](motion-design.md), [overdrive.md](overdrive.md), and [accessibility-engineering.md](accessibility-engineering.md).
 
+For an implemented scroll scene, choose points around its authored beats and collect [checkpoint evidence at both widths and motion preferences](preview.md#capture-the-scroll-story-at-repeatable-points).
+
 The 2026 baseline assumes hardware-accelerated composition, native CSS Scroll-Driven Animations, and full compliance with WCAG 2.2.2 (Pause, Stop, Hide). Anything below that ships disabled.
 
 

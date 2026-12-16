@@ -362,6 +362,8 @@ Your design partner. It plans the look, builds the pages, fixes spacing and type
 | `overhaul [url]` | Audit-driven rework: baseline, fix by remediation route, before/after compare, ship |
 | `express [brief]` | Zero-to-landing: setup, concept, tokens, plan, build, motion, checks, harden |
 
+For scroll-driven pages, [Siteasy preview](null-to-hero/skills/siteasy/references/preview.md#capture-the-scroll-story-at-repeatable-points) captures fixed checkpoints in desktop and narrow Chromium profiles, with a second pass in reduced motion.
+
 Common runs: a new page (`setup` → `shape` → `build` → `layout` → `adapt` → `amplify` → `harden`), a refresh (`improve` → `polish`), after an audit (`fix` → `ship`), a design system (`document` → `extract` → `tokens`).
 
 </details>

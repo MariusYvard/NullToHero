@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>From sample to decision</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #e8eee8; color: #182b25; font: 1.1rem system-ui; }
+    main { min-height: 320vh; }
+    section { position: sticky; top: 0; min-height: 100vh; display: grid; align-content: center; padding: 2rem; }
+    section > div { max-width: 38rem; margin-inline: auto; width: 100%; }
+    h1 { font-family: Georgia, serif; font-size: clamp(2.5rem, 8vw, 5rem); line-height: 1.04; margin: 0; }
+    .track { height: 0.4rem; margin-block: 2rem; background: #c1d0c3; }
+    .progress { height: 100%; width: 0%; background: #18513a; }
+    .fallback { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .track { display: none; }
+      .fallback { display: block; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section id="story" data-scroll-state="0" aria-labelledby="title">
+      <div>
+        <h1 id="title">From sample to decision</h1>
+        <div class="track" aria-hidden="true"><div class="progress"></div></div>
+        <p id="beat">Take a sample</p>
+        <ol class="fallback">
+          <li>Take a sample</li>
+          <li>Record the result</li>
+          <li>Decide what to do next</li>
+        </ol>
+      </div>
+    </section>
+  </main>
+  <script>
+    const stage = document.querySelector("#story");
+    const bar = document.querySelector(".progress");
+    const beat = document.querySelector("#beat");
+    const labels = ["Take a sample", "Record the result", "Decide what to do next"];
+    const reduced = matchMedia("(prefers-reduced-motion: reduce)");
+    const freezeAfterHalf = new URLSearchParams(location.search).has("freeze-after-half");
+
+    function draw() {
+      if (reduced.matches) {
+        stage.dataset.scrollState = "static-summary";
+        beat.hidden = true;
+        return;
+      }
+      const root = document.scrollingElement;
+      const scrollProgress = root.scrollTop / Math.max(1, root.scrollHeight - root.clientHeight);
+      const progress = freezeAfterHalf ? Math.min(scrollProgress, 0.5) : scrollProgress;
+      stage.dataset.scrollState = String(Math.round(progress * 100));
+      bar.style.width = (progress * 100) + "%";
+      beat.textContent = labels[Math.min(2, Math.floor(progress * 3))];
+    }
+
+    addEventListener("scroll", draw, { passive: true });
+    draw();
+  </script>
+</body>
+</html>

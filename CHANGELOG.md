@@ -15,6 +15,7 @@ Format: [Keep a Changelog](https://keepachangelog.com); versioning follows [Sema
 
 ### Added
 
+- Ground Siteasy concept alternatives in the brief and capture scroll checkpoints at desktop and narrow widths, including reduced-motion previews.
 - Check Cloudflare Pages build output before deployment with `cms-scaffold.mjs check-pages`. Verify editor files, the admin CSP and API routes, and flag server files in the static root.
 - Summarize up to three measured priorities from an existing audit with `npm run audit:summarize -- SITE-AUDIT.json --text`. Each priority links back to the original checks.
 
