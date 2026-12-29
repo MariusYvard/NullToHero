@@ -16,7 +16,7 @@
  * of a React/Vue SPA is FLAGGED rather than silently audited as a blank page.
  *
  * Usage:
- *   node tools/audit/fetch.mjs <url|file> [--render] [--robots] [--assets-dir DIR] [--no-assets] [--out file.json] [--timeout 15000]
+ *   node tools/audit/fetch.mjs <url|file> [--render] [--robots] [--agents] [--assets-dir DIR] [--no-assets] [--out file.json] [--timeout 15000]
  *
  * Playwright is an optional peer dependency. Without it, --render degrades to a
  * raw fetch with a clear warning. Exit 0 on fetch, 2 on usage/target error.
@@ -27,6 +27,7 @@ import { resolve, dirname, join } from "node:path";
 import { parse, textContent, queryAll } from "./lib/html.mjs";
 import { flatten, contrastRatio } from "./lib/contrast.mjs";
 import { PROBE_AGENTS } from "./lib/ai-access.mjs";
+import { discoveryPaths, inspectResponse, readSample } from "./lib/discovery.mjs";
 import { safeFetch, validateUrl, UrlSafetyError } from "./lib/url-safety.mjs";
 
 const UA = "NullToHero-audit/1.0 (+https://github.com/MariusYvard/NullToHero)";
@@ -128,23 +129,21 @@ async function probeUrl(u, timeout) {
 
 // Same request with a different user-agent, and with the body read when the caller
 // wants to inspect it. Used for the AI-surface probes below.
-async function probeAs(u, timeout, { ua = UA, accept = null, body = false, method = "GET" } = {}) {
+async function probeAs(u, timeout, { ua = UA, accept = null, body = false, method = "GET", stopAtRedirect = false } = {}) {
   const ctrl = new AbortController();
   const t = setTimeout(() => ctrl.abort(), timeout);
   try {
     const headers = { "user-agent": ua };
     if (accept) headers.accept = accept;
-    const { res } = await safeFetch(String(u), { signal: ctrl.signal, method, headers });
-    let text = null;
-    if (body) {
-      // Capped: a discovery file that is megabytes long is itself the finding, and
-      // we never need more than the head of it to grade the structure.
-      const raw = await res.text();
-      text = raw.length > 256 * 1024 ? raw.slice(0, 256 * 1024) : raw;
+    const { res } = await safeFetch(String(u), { signal: ctrl.signal, method, headers, stopAtRedirect });
+    let sample = { body: null, truncated: false };
+    if (body && res.ok) {
+      sample = await readSample(res);
     } else {
       try { await res.body?.cancel(); } catch { /* ignore */ }
     }
-    return { status: res.status, finalUrl: res.url, ok: res.ok, contentType: res.headers.get("content-type") || "", body: text };
+    return { status: res.status, finalUrl: res.url, ok: res.ok, contentType: res.headers.get("content-type") || "",
+      vary: res.headers.get("vary"), ...sample };
   } catch (e) { return { error: e.name === "AbortError" ? "timeout" : e.message }; }
   finally { clearTimeout(t); }
 }
@@ -173,20 +172,26 @@ async function probeAiFiles(origin, timeout) {
   const pt = Math.min(timeout, 6000);
   const out = {};
   for (const p of AI_FILE_PATHS) {
-    // Only llms.txt needs its body: the others are presence questions.
+    // Keep only llms.txt for the structural grader. Other bodies stay local.
     const wantBody = p === "/llms.txt";
-    const r = await probeAs(origin + p, pt, { body: wantBody });
+    const r = await probeAs(origin + p, pt, { body: true });
     out[p] = r.error
       ? { tested: true, status: null, error: r.error }
-      : { tested: true, status: r.status, contentType: r.contentType, body: wantBody ? r.body : null };
+      : { tested: true, status: r.status, contentType: r.contentType, body: wantBody ? r.body : null,
+          state: inspectResponse(p.endsWith(".json") ? "json" : "text", r).state };
   }
   return out;
 }
 
-async function probeMarkdownNegotiation(url, timeout) {
-  const r = await probeAs(url, Math.min(timeout, 8000), { accept: "text/markdown" });
-  if (r.error) return { tested: true, error: r.error };
-  return { tested: true, status: r.status, contentType: r.contentType, markdown: /^text\/markdown\b/i.test(r.contentType || "") };
+async function probeDiscovery(url, timeout, extended) {
+  const get = async (kind, target, accept) => inspectResponse(kind, await probeAs(target,
+    Math.min(timeout, 8000), { accept, body: true, stopAtRedirect: true }));
+  const [markdown, catalog, card] = await Promise.all([
+    get("markdown", url, "text/markdown"),
+    extended && get("catalog", new URL(discoveryPaths.catalog, url), "application/linkset+json"),
+    extended && get("card", new URL(discoveryPaths.card, url), "application/json"),
+  ]);
+  return { markdown, catalog, card };
 }
 
 async function runProbes(baseUrl, timeout) {
@@ -220,8 +225,6 @@ async function runProbes(baseUrl, timeout) {
   catch (e) { out.aiCrawlerHttp = { tested: true, baseline: null, error: e.message, agents: [] }; }
   try { out.aiFiles = await probeAiFiles(origin, timeout); }
   catch { /* keep undefined so the check reports NOT_MEASURED */ }
-  try { out.markdownNegotiation = await probeMarkdownNegotiation(baseUrl, timeout); }
-  catch (e) { out.markdownNegotiation = { tested: true, error: e.message }; }
   return out;
 }
 
@@ -812,12 +815,20 @@ function classifyClientRendered({ rawTextLen, renderedTextLen, shell, renderAvai
   return "unknown";
 }
 
-export async function fetchTarget({ target, render: wantRender = false, robots: wantRobots = false, timeout = 15000, assets: wantAssets = true, assetsDir = null, renderOpts = {} } = {}) {
+export async function fetchTarget({ target, render: wantRender = false, robots: wantRobots = false, agents = false, timeout = 15000, assets: wantAssets = true, assetsDir = null, renderOpts = {} } = {}) {
   const isUrl = isUrlStr(target);
   const { html, status, finalUrl, headers } = await rawFetch(target, isUrl, timeout);
   const baseUrl = finalUrl || (isUrl ? target : null);
   const robotsTxt = wantRobots ? await fetchRobots(baseUrl, isUrl) : null;
-  const probes = (wantRobots && isUrl) ? await runProbes(baseUrl, timeout) : null;
+  const probes = (wantRobots && isUrl) ? await runProbes(baseUrl, timeout) : {};
+  if (agents || (wantRobots && isUrl)) {
+    const discovery = isUrl ? await probeDiscovery(baseUrl, timeout, agents) : {};
+    if (agents) probes.discovery = discovery;
+    if (isUrl) {
+      const m = discovery.markdown;
+      probes.markdownNegotiation = { tested: true, ...m, contentType: m.mediaType, markdown: m.state === "observed" };
+    }
+  }
 
   const rawTextLen = visibleText(html).length;
   const shell = shellSignals(html);
@@ -935,14 +946,14 @@ import { fileURLToPath } from "node:url";
 if (process.argv[1] && resolve(process.argv[1]) === resolve(fileURLToPath(import.meta.url))) {
   const args = process.argv.slice(2);
   if (args.length === 0 || args[0].startsWith("-")) {
-    console.error("Usage: node tools/audit/fetch.mjs <url|file> [--render] [--robots] [--assets-dir DIR] [--no-assets] [--out file.json] [--timeout ms]");
+    console.error("Usage: node tools/audit/fetch.mjs <url|file> [--render] [--robots] [--agents] [--assets-dir DIR] [--no-assets] [--out file.json] [--timeout ms]");
     process.exit(2);
   }
   const opt = (name) => args.includes(name);
   const val = (name, d) => { const i = args.indexOf(name); return i !== -1 && args[i + 1] ? args[i + 1] : d; };
   const outFile = val("--out", null);
   const result = await fetchTarget({
-    target: args[0], render: opt("--render"), robots: opt("--robots"),
+    target: args[0], render: opt("--render"), robots: opt("--robots"), agents: opt("--agents"),
     timeout: parseInt(val("--timeout", "15000"), 10),
     assets: !opt("--no-assets"), assetsDir: val("--assets-dir", null),
   });

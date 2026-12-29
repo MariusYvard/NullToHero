@@ -9,12 +9,15 @@ Format: [Keep a Changelog](https://keepachangelog.com); versioning follows [Sema
 
 ### Fixed
 
+- The scroll test fixture uses whole viewport heights to keep a held frame pixel-identical on narrow Chromium screens.
+- Discovery files served as HTML fallbacks no longer count as published. An access refusal alone no longer proves a published `llms.txt` or triggers a deduction. Truncated files and failed requests remain unconfirmed.
 - Windows test runs share a locally managed Chromium process across isolated clients. Mobile timeouts still cover the actions and evidence collection.
 - Codex and Kimi checks recognize the CMS skill and count paired assertions separately.
 - Audit gate tests generate current report metadata and distinguish a critical verdict from invalid input.
 
 ### Added
 
+- Optional `--agents` for audit checks. Inspect service links, Markdown negotiation, API catalogs and A2A cards, then replay, summarize or compare the observations separately from scores.
 - Ground Siteasy concept alternatives in the brief and capture scroll checkpoints at desktop and narrow widths, including reduced-motion previews.
 - Check Cloudflare Pages build output before deployment with `cms-scaffold.mjs check-pages`. Verify editor files, the admin CSP and API routes, and flag server files in the static root.
 - Summarize up to three measured priorities from an existing audit with `npm run audit:summarize -- SITE-AUDIT.json --text`. Each priority links back to the original checks.

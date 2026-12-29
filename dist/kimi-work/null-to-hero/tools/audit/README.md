@@ -19,6 +19,46 @@ The model judges only what is genuinely subjective; everything here is computed.
 | `lib/` | `html.mjs` (tiny tag-tree parser), `contrast.mjs` (WCAG math), `checks.mjs` (the check engine), `site-audit.mjs` (JSON assembly). |
 | `schema/site-audit.schema.json` | JSON Schema (draft-07) for `SITE-AUDIT.json`. |
 
+## Agent discovery
+
+Use an authorized test target. In the repository root, save one report before a
+change and another after it. Use the same URL and options for both runs.
+
+```sh
+npm run audit -- https://example.com/docs --agents --pages 1 --out before.json
+# After updating the test site
+npm run audit -- https://example.com/docs --agents --pages 1 --out after.json
+npm run audit:summarize -- after.json --text
+node null-to-hero/tools/audit/compare.mjs before.json after.json --md
+```
+
+`--agents` adds three read-only GETs to the normal URL audit, or two if
+`--robots` already requested Markdown. Each uses the final entry origin, stops
+at redirects and reads up to 256 KiB of decoded content. Ordinary audit page,
+asset and robots requests have their own behavior. Use `--robots` for crawler
+policy and `llms.txt`. A local file yields static declarations only.
+
+| Field under `agentDiscovery` | Evidence | What to check next |
+|---|---|---|
+| `relations` | Recognized relations in HTTP Link and raw HTML link elements | Confirm the intended clients understand the advertised formats. |
+| `markdown` | Entry URL requested with `Accept: text/markdown` | Check the body, Content-Type and cache variation when HTML shares the URL. |
+| `catalog` | `/.well-known/api-catalog` requested as [RFC 9727](https://www.rfc-editor.org/rfc/rfc9727.html) Linkset JSON | Check for a fallback route, bad JSON or entries missing link targets. |
+| `card` | `/.well-known/agent-card.json` requested as [A2A](https://a2a-protocol.org/latest/specification/) JSON | Check identity fields, skill ids and names, interface URLs, bindings and versions. Earlier single-URL cards are flagged separately. |
+
+`observed` means the sampled response met these basic structural checks. Inspect
+media type hints separately. No schema certification, tool invocation, credential
+exchange or reachability test of advertised services occurs. The section stores
+counts and fixed hints, omitting response bodies and endpoint URLs. The ordinary
+audit and fetch files can still contain page content and headers. Keep them private.
+
+The optional section has no score weight. Compare reports show state and relation
+changes under `discoveryChanges`, separate from regressions and improvements.
+Where both runs report them, the diff includes cache variation and counts of
+catalog entries, skills and interfaces.
+For offline replay use `fetch.mjs <url> --agents --out fetch.json`, then
+`analyze.mjs --from fetch.json`. Adding `--agents` only during replay cannot
+recover missing network observations.
+
 ## Computed checks
 
 Each maps to the audit sub-agent that owns the dimension, so the orchestrator can

@@ -439,11 +439,16 @@ attributes a model can match on.
 
 ## Agent-Readiness Signals (non-scoring)
 
-These checks never deduct. The standards behind them are IETF drafts or early-adoption
-features, and penalising their absence would price a site against a spec that may not
-ship. They emit the `ADVISORY` verdict, which the scorer excludes the same way it
-excludes `NOT_MEASURED`. A section that does not apply is omitted from the report rather
-than rendered empty.
+For an agent discovery review on an authorized test site, run
+`node ${CLAUDE_PLUGIN_ROOT}/tools/audit/analyze.mjs <url> --agents --robots --out SITE-AUDIT.json`.
+Read `agentDiscovery` for declared relations, Markdown, API catalog and A2A card
+observations. Prioritize a declared catalog that returns a fallback page or malformed
+JSON. Verify the route and media type, then compare the saved reports. Leave absent
+optional features alone unless the site intends to offer them. Do not infer search
+visibility, citations or tool functionality from a discovery response.
+
+The discovery section is outside scoring. The checks below report observations
+as `ADVISORY` or missing evidence as `NOT_MEASURED`.
 
 **Content-Signal** (`content-signal` check). A `Content-Signal:` line in robots.txt
 declaring downstream AI usage separately from access, for example
@@ -522,10 +527,10 @@ A critical failure downgrades the verdict to a warning: a parser that cannot fin
 title or the sections gets nothing from the file, so a malformed llms.txt is closer to
 no file than to a valid one.
 
-**Response codes are not interchangeable.** 200 validates the body. 404 is an absence and
-becomes a recommendation. **403 is a misconfiguration and a real failure**: the file is
-published and the edge refuses it, so no assistant can read the thing that was written
-for them. 301 and 302 are followed and noted.
+**Response codes need context.** Grade a complete text response after HTTP 200.
+Treat 404 and 410 as absence. A 401 or 403 shows restricted access for this
+request. Confirm the intended policy before recommending changes. An HTML
+fallback, a truncated body or a network failure leaves publication unconfirmed.
 
 **llms-full.txt** is the long form, roughly 150 to 500 lines and 30 to 100 entries against
 50 to 150 lines and 10 to 30 entries for llms.txt. Its presence is reported alongside.

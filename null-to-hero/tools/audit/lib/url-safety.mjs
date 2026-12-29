@@ -212,14 +212,14 @@ export async function validateUrl(raw, { resolve = true } = {}) {
  * destination, because a public URL that 302s to 169.254.169.254 defeats a check
  * that only ever looked at the URL it was given.
  */
-export async function safeFetch(raw, { maxRedirects = 5, ...init } = {}) {
+export async function safeFetch(raw, { maxRedirects = 5, stopAtRedirect = false, ...init } = {}) {
   let current = raw;
   const chain = [];
   for (let i = 0; i <= maxRedirects; i++) {
     await validateUrl(current);
     const res = await fetch(current, { ...init, redirect: "manual" });
     chain.push({ url: current, status: res.status });
-    if (res.status >= 300 && res.status < 400) {
+    if (!stopAtRedirect && res.status >= 300 && res.status < 400) {
       const loc = res.headers.get("location");
       if (!loc) return { res, chain };
       try { await res.body?.cancel(); } catch { /* ignore */ }

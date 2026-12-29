@@ -93,6 +93,7 @@ export function summarizeAudit(report) {
       notes: Array.isArray(report.partialCoverage) ? report.partialCoverage.filter(note => typeof note === "string") : [],
     },
     availablePriorities: byCommand.size,
+    ...(report.agentDiscovery && { agentDiscovery: report.agentDiscovery }),
     priorities,
   };
 }
@@ -118,6 +119,18 @@ function toText(summary) {
     }
     if (priority.action) lines.push(`   Suggested route: ${priority.action.command} (${priority.action.reference})`);
     lines.push(`   Verify: ${priority.verify}`);
+  }
+  if (summary.agentDiscovery) {
+    const discovery = summary.agentDiscovery;
+    lines.push("", "Agent discovery (unscored)");
+    lines.push(`Declared relations: ${safeLine(discovery.relations.join(", ") || "none")}.`);
+    for (const [key, title] of [["markdown", "Markdown"], ["catalog", "API catalog"], ["card", "A2A card"]]) {
+      const item = discovery[key];
+      const status = item.status ? ` (HTTP ${item.status})` : "";
+      const counts = ["entries", "skills", "interfaces"].filter(k => item[k] != null)
+        .map(k => `${k}: ${item[k]}`).join(", ");
+      lines.push(safeLine(`${title}: ${item.state}${status}. ${counts ? counts + ". " : ""}${item.hint || ""}`));
+    }
   }
   return lines.join("\n");
 }
