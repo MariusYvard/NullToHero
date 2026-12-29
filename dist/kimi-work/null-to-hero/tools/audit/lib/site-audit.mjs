@@ -8,6 +8,7 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createHash } from "node:crypto";
 import { scoreFromChecks } from "./checks.mjs";
+import { discoveryReport } from "./discovery.mjs";
 import { ruleSummary } from "./rules-bridge.mjs";
 import { guidanceFor } from "../../web/guidance.mjs";
 
@@ -125,6 +126,9 @@ export function buildSiteAudit({ fetchResult, checks, mode = "checks" }) {
     tool: "NullToHero /audit",
     pluginVersion: pluginVersion(),
     generatedAt: new Date().toISOString(),
+    ...(fetchResult.probes?.discovery && { agentDiscovery: discoveryReport({
+      ...fetchResult, probes: fetchResult.probes.discovery,
+    }) }),
     mode,
     target: {
       url: fetchResult.url || null,

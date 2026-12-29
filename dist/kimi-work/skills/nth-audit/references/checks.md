@@ -68,6 +68,11 @@ For the subjective dimensions (design taste, UX flow, copy, motion) run a full
    # client-rendered SPA (needs Playwright): npm i -D playwright && npx playwright install chromium
    node ${NTH_ROOT}/tools/audit/analyze.mjs <url> --render --robots --out SITE-AUDIT.json
    ```
+   For a request about agent discovery or readiness, add `--agents` on the
+   authorized test target. Read `agentDiscovery` separately from scores. Report
+   declared relations, the response state for each document and any repair hint.
+   Local HTML provides declarations only. Never invoke advertised services.
+   For interpretation use the Agent-Readiness Signals section of `/nth-seo geo`.
 3. **Read the result.** `SITE-AUDIT.json` carries the per-check verdicts, the
    deterministic floor score, the target's `clientRendered` flag and a
    `partialCoverage` note when the page was client-rendered but not rendered.

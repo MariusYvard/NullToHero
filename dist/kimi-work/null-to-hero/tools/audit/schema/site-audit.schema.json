@@ -12,7 +12,34 @@
     "checks"
   ],
   "additionalProperties": true,
+  "definitions": {
+    "discoveryObservation": {
+      "type": "object",
+      "required": ["state"],
+      "properties": {
+        "state": { "enum": ["not-measured", "unavailable", "absent", "restricted", "redirect", "partial", "empty", "html", "other", "observed", "invalid-json", "incomplete", "legacy"] },
+        "status": { "type": "integer" },
+        "mediaType": { "type": "string" },
+        "hint": { "type": "string" },
+        "entries": { "type": "integer", "minimum": 1 },
+        "skills": { "type": "integer", "minimum": 1 },
+        "interfaces": { "type": "integer", "minimum": 1 },
+        "varies": { "type": "boolean" }
+      }
+    }
+  },
   "properties": {
+    "agentDiscovery": {
+      "type": "object",
+      "description": "Optional, unscored observations from --agents.",
+      "required": ["relations", "markdown", "catalog", "card"],
+      "properties": {
+        "relations": { "type": "array", "items": { "type": "string" }, "uniqueItems": true },
+        "markdown": { "$ref": "#/definitions/discoveryObservation" },
+        "catalog": { "$ref": "#/definitions/discoveryObservation" },
+        "card": { "$ref": "#/definitions/discoveryObservation" }
+      }
+    },
     "schemaVersion": {
       "type": "string",
       "const": "1.0"

@@ -33,6 +33,11 @@ Six commands, six references. The agent run scopes (`full` and its group scopes 
 
 ## How to run a command
 
+When someone asks what AI agents can discover on a site, route to
+`checks` with `--agents` even if they do not name the flag. In a full audit
+that also asks this question, add the flag to the shared fetch once.
+Report the observations separately from scores.
+
 When the user invokes a command:
 1. Read the matching reference file with the Read tool (`full.md` for the agent run modes, `checks.md` for the deterministic pre-pass, `compare.md` for compare, `report.md` for formatting).
 2. Follow the instructions in that reference exactly. Do not improvise scoring weights or skip a dimension.

@@ -82,6 +82,21 @@ const diff = {
   regressions, improvements, coverage,
 };
 
+if (A.agentDiscovery || B.agentDiscovery) {
+  diff.discoveryChanges = [];
+  for (const key of ["markdown", "catalog", "card", "relations", "markdown.varies", "catalog.entries", "card.skills", "card.interfaces"]) {
+    const [section, field] = key.split(".");
+    const value = report => {
+      const item = report.agentDiscovery?.[section];
+      if (section === "relations") return item ? item.join(", ") || "none" : null;
+      return item?.[field || "state"] ?? null;
+    };
+    const from = value(A), to = value(B);
+    if (field && (from == null || to == null)) continue;
+    if (from !== to) diff.discoveryChanges.push({ key, from, to });
+  }
+}
+
 function toMarkdown(d) {
   const dv = (x) => x.delta == null ? "n/a" : (x.delta >= 0 ? `+${x.delta}` : `${x.delta}`);
   const line = (label, x) => `| ${label} | ${x.a ?? "-"} | ${x.b ?? "-"} | ${dv(x)} |`;
@@ -97,6 +112,11 @@ function toMarkdown(d) {
   out += `## Regressions (${d.counts.regressions})\n\n| Critical | Check | Agent | Change | Impact |\n|----------|-------|-------|--------|--------|\n${rows(d.regressions)}\n\n`;
   out += `## Improvements (${d.counts.improvements})\n\n| Critical | Check | Agent | Change | Impact |\n|----------|-------|-------|--------|--------|\n${rows(d.improvements)}\n\n`;
   out += `Unchanged: ${d.counts.unchanged}. Coverage changes: ${d.counts.coverage}.\n`;
+  if (d.discoveryChanges?.length) {
+    out += "\n## Agent discovery (unscored)\n\n";
+    for (const { key, from, to } of d.discoveryChanges)
+      out += `- ${key}: ${from ?? "not requested"} → ${to ?? "not requested"}\n`;
+  }
   return out;
 }
 

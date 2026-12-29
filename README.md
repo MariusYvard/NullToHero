@@ -404,6 +404,15 @@ Common runs: new site (`plan` → build → `technical` → `schema` → `sitema
 
 Runs every specialist at once across search, defects and design, then merges everything into one score and one action plan ordered by priority. The orchestration is documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
+**What can an agent discover on your site?** Run this from the checkout against an approved test site.
+
+```sh
+npm run audit -- https://example.com/docs --agents --out SITE-AUDIT.json
+npm run audit:summarize -- SITE-AUDIT.json --text
+```
+
+The summary separates declared links from observed responses for Markdown, the API catalog and the A2A agent card. A catch-all HTML page at a JSON URL shows up as HTML. Missing optional features cost no points. No tool is invoked. [See the request budget and compare two runs](null-to-hero/tools/audit/README.md#agent-discovery).
+
 <details>
 <summary><b>All 7 commands</b></summary>
 

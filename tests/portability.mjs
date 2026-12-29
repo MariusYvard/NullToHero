@@ -39,7 +39,8 @@ const SHORT_DESC_MAX = 400;
 // explicit source entrypoints, one in preview and one in its canonical protocol.
 // Web guidance adds search in all four skills and read in Siteasy.
 // Scroll checkpoints adds two preview examples.
-const CLAUDE_ROOT_TOKENS = 48 + 4 + 1 + 2;
+// GEO now invokes the agent discovery pre-pass from its own guide.
+const CLAUDE_ROOT_TOKENS = 48 + 4 + 1 + 2 + 1;
 
 let passed = 0, failed = 0;
 const pass = m => { passed++; console.log(`  ok    ${m}`); };

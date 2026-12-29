@@ -228,6 +228,15 @@ export function gradeLlmsTxt(body) {
   return { results, failed: failed.map(r => ({ id: r.id, severity: r.severity, label: r.label })), entryCount: entries.length, lineCount: lines.length };
 }
 
+// Older snapshots only retained the body of llms.txt. A status alone cannot
+// distinguish a discovery file from a catch-all HTML route.
+function fileObserved(p) {
+  if (!p || p.status !== 200) return false;
+  if (p.state) return p.state === "observed";
+  return !!p.body?.trim() && !/^text\/html\b/i.test(p.contentType) &&
+    !/^\s*<(?:!doctype\s+html|html|head|body)\b/i.test(p.body);
+}
+
 export function checkLlmsTxt(probes) {
   const p = probes && probes.aiFiles && probes.aiFiles["/llms.txt"];
   if (!p || !p.tested) {
@@ -241,21 +250,16 @@ export function checkLlmsTxt(probes) {
       method: "computed", value: { present: false, status: p.status },
       detail: "No llms.txt. Worth adding for the assistants that read it, though Google states it ignores such files. Skip it on a site under about ten pages, or on a platform that cannot serve custom paths." });
   }
-  if (p.status === 403 || p.status === 401) {
-    // Distinct from absence, and a real misconfiguration: the file exists and the
-    // edge is refusing it to the very clients it was written for.
-    return mk({ id: "llms-txt", label: "llms.txt", ...GEO, verdict: "FAIL",
-      method: "computed", value: { present: true, status: p.status },
-      detail: `llms.txt answers ${p.status}. The file is published but the edge refuses it, so no assistant can read it. This is a misconfiguration, not an absence.` });
-  }
-  if (!(p.status >= 200 && p.status < 300)) {
-    return mk({ id: "llms-txt", label: "llms.txt", ...GEO, verdict: "ADVISORY",
-      method: "computed", value: { present: false, status: p.status }, detail: `llms.txt returned ${p.status}.` });
+  if (!fileObserved(p)) {
+    const failed = p.error || p.status == null || p.status >= 500 || p.status === 429;
+    return mk({ id: "llms-txt", label: "llms.txt", ...GEO, verdict: failed ? "NOT_MEASURED" : "ADVISORY",
+      method: failed ? "not-measured" : "computed", value: { present: null, status: p.status, state: p.state },
+      detail: `Could not confirm llms.txt (${p.status ?? "request failed"}, ${p.state || "unverified body"}). Check routing and access before grading the file.` });
   }
   const graded = gradeLlmsTxt(p.body);
   const criticalFails = graded.failed.filter(f => f.severity === "critical");
   const full = probes.aiFiles["/llms-full.txt"];
-  const value = { present: true, ...graded, llmsFullPresent: !!(full && full.status >= 200 && full.status < 300) };
+  const value = { present: true, ...graded, llmsFullPresent: fileObserved(full) };
   if (criticalFails.length) {
     return mk({ id: "llms-txt", label: "llms.txt", ...GEO, verdict: "WARN",
       method: "computed", value,
@@ -350,15 +354,16 @@ export function checkAiMetaDirectives(doc, headers) {
 
 // ── agent-readiness signals, conditional and non-scoring ──────────────────────
 
-const LINK_RELS = new Set(["api-catalog", "describedby", "service-doc", "mcp-server-card"]);
+const LINK_RELS = new Set(["api-catalog", "describedby", "service-doc", "service-desc", "mcp-server-card"]);
 
 export function parseLinkHeader(v) {
   const out = [];
   for (const part of String(v || "").split(/,(?=\s*<)/)) {
     const m = part.match(/<([^>]+)>\s*;(.*)$/);
     if (!m) continue;
-    const rel = (m[2].match(/rel\s*=\s*"?([^";]+)"?/i) || [])[1];
-    if (rel) out.push({ href: m[1].trim(), rel: rel.trim().toLowerCase() });
+    const rel = (m[2].match(/(?:^|;)\s*rel\s*=\s*"?([^";]+)"?/i) || [])[1];
+    if (rel) for (const token of rel.trim().toLowerCase().split(/\s+/))
+      out.push({ href: m[1].trim(), rel: token });
   }
   return out;
 }
@@ -402,18 +407,18 @@ export function checkMarkdownNegotiation(probes) {
     return mk({ id: "markdown-negotiation", label: "Markdown content negotiation", ...GEO, verdict: "NOT_MEASURED",
       method: "not-measured", value: null, detail: "No live target, so content negotiation was not tested." });
   }
-  if (p.error) {
+  if (p.error || p.state === "unavailable") {
     return mk({ id: "markdown-negotiation", label: "Markdown content negotiation", ...GEO, verdict: "NOT_MEASURED",
-      method: "not-measured", value: p, detail: `Negotiation request did not complete (${p.error}).` });
+      method: "not-measured", value: p, detail: `Negotiation unavailable (${p.status ?? "request failed"}).` });
   }
-  if (p.markdown) {
+  if (p.markdown && p.status === 200 && p.state === "observed") {
     return mk({ id: "markdown-negotiation", label: "Markdown content negotiation", ...GEO, verdict: "ADVISORY",
       method: "computed", value: p,
-      detail: `Server answers text/markdown when asked for it, which removes the de-boilerplating step for any agent reading the page.` });
+      detail: `Server answers text/markdown when asked for it. ${p.hint || ""}`.trim() });
   }
   return mk({ id: "markdown-negotiation", label: "Markdown content negotiation", ...GEO, verdict: "ADVISORY",
     method: "computed", value: p,
-    detail: "Server returns HTML when asked for text/markdown. Serving Markdown is a forward-looking option, observed so far at CDN level rather than as an application setting, so treat it as an experiment and not a one-line change." });
+    detail: `Markdown not confirmed (HTTP ${p.status}, ${p.state || p.contentType || "unknown type"}). ${p.hint || ""}`.trim() });
 }
 
 // ── other well-known AI files, one grouped probe ──────────────────────────────
@@ -424,14 +429,12 @@ export function checkAiFiles(probes) {
     return mk({ id: "ai-well-known-files", label: "AI discovery files", ...GEO, verdict: "NOT_MEASURED",
       method: "not-measured", value: null, detail: "No live target, so the well-known paths were not probed." });
   }
-  const present = Object.entries(files)
-    .filter(([, v]) => v && v.status >= 200 && v.status < 300)
-    .map(([k]) => k);
+  const present = Object.keys(files).filter(path => fileObserved(files[path]));
+  const unconfirmed = Object.keys(files).filter(path => !present.includes(path) && ![404, 410].includes(files[path]?.status));
   return mk({ id: "ai-well-known-files", label: "AI discovery files", ...GEO, verdict: "ADVISORY",
-    method: "computed", value: { probed: Object.keys(files), present },
-    detail: present.length
-      ? `Published: ${present.join(", ")}.`
-      : `None of ${Object.keys(files).join(", ")} is published. Adoption of these paths varies widely and none is required, so this is context rather than a finding.` });
+    method: "computed", value: { probed: Object.keys(files), present, unconfirmed },
+    detail: `Observed discovery files: ${present.join(", ") || "none"}.` +
+      (unconfirmed.length ? ` Unconfirmed: ${unconfirmed.join(", ")}.` : "") });
 }
 
 export function runAiAccessChecks({ doc, rawHtml, headers, robotsTxt, probes }) {

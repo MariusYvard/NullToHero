@@ -9,7 +9,7 @@
  * the genuinely subjective, and CI / compare read structured data.
  *
  * Usage:
- *   node tools/audit/analyze.mjs <url|file> [--render] [--robots] [--out SITE-AUDIT.json]
+ *   node tools/audit/analyze.mjs <url|file> [--render] [--robots] [--agents] [--out SITE-AUDIT.json]
  *   node tools/audit/analyze.mjs --from fetch.json [--out SITE-AUDIT.json]
  *
  * --render sweeps: sitemap pages x scroll states x viewports, because a verdict from
@@ -31,7 +31,7 @@ const opt = (n) => args.includes(n);
 const val = (n, d) => { const i = args.indexOf(n); return i !== -1 && args[i + 1] ? args[i + 1] : d; };
 
 if (args.length === 0 || (args[0].startsWith("-") && !opt("--from"))) {
-  console.error("Usage: node tools/audit/analyze.mjs <url|file> [--render] [--robots] [--out file]");
+  console.error("Usage: node tools/audit/analyze.mjs <url|file> [--render] [--robots] [--agents] [--out file]");
   console.error("   or: node tools/audit/analyze.mjs --from fetch.json [--out file]");
   process.exit(2);
 }
@@ -48,7 +48,12 @@ const renderOpts = {
 
 const fetchResult = fromFile
   ? JSON.parse(readFileSync(fromFile, "utf8"))
-  : await fetchTarget({ target: args[0], render: opt("--render"), robots: opt("--robots"), timeout: parseInt(val("--timeout", "15000"), 10), renderOpts });
+  : await fetchTarget({ target: args[0], render: opt("--render"), robots: opt("--robots"), agents: opt("--agents"), timeout: parseInt(val("--timeout", "15000"), 10), renderOpts });
+
+if (fromFile && opt("--agents")) {
+  fetchResult.probes ??= {};
+  fetchResult.probes.discovery ??= {};
+}
 
 if (fromFile) warnClientRendered(fetchResult);
 

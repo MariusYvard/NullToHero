@@ -7,7 +7,9 @@
   <style>
     * { box-sizing: border-box; }
     body { margin: 0; background: #e8eee8; color: #182b25; font: 1.1rem system-ui; }
-    main { min-height: 320vh; }
+    /* Whole viewport multiples keep the sticky endpoint on a pixel boundary
+       at both test heights, so the held frame stays pixel-identical. */
+    main { min-height: 300vh; }
     section { position: sticky; top: 0; min-height: 100vh; display: grid; align-content: center; padding: 2rem; }
     section > div { max-width: 38rem; margin-inline: auto; width: 100%; }
     h1 { font-family: Georgia, serif; font-size: clamp(2.5rem, 8vw, 5rem); line-height: 1.04; margin: 0; }

@@ -29,6 +29,9 @@ jobs:
       - name: Analyzer eval (correctness + drift)
         run: node null-to-hero/tools/audit/eval.mjs --strict
 
+      - name: Agent discovery and offline report replay
+        run: node --test tests/agent-discovery.mjs
+
       # 85 et non 90 depuis le 24 août 2026. Cette fixture est propre pour les
       # dix-huit contrôles curés (0 échec, 1 avertissement) mais déclenche une
       # règle du moteur, rule-11 : son image de tête n'a ni avif ni webp. Depuis
